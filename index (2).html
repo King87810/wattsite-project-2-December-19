@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1426">
+<title>WattWise AI — Household Energy Manager</title>
+<style>
+:root{--bg:#0b1426;--p:#111d36;--t:#e6edf7;--m:#93a6c6;--b:#2b7fff;--c:#22d3ee;--g:#34d399;--w:#fbbf24;--r:#f87171;--bd:#223457}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#12307a55,transparent),var(--bg);color:var(--t);padding-bottom:72px}
+button,input,select{font:inherit}:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0e1830;border-top:1px solid var(--bd);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--m);padding:8px 2px;font-size:11px;cursor:pointer}nav button[aria-current=page]{color:var(--c)}nav b{display:block;font-size:18px}
+.brand{display:none}main{padding:16px;max-width:1100px;margin:auto}
+.card{background:var(--p);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.k{color:var(--m);font-size:12px}.v{font-size:24px;font-weight:700}h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin:0 0 10px}
+.btn{background:linear-gradient(135deg,var(--b),var(--c));color:#04101f;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}.btn.s{background:#1b2c50;color:var(--t)}.btn.d{background:#4a1f2a;color:#fecaca}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#1b2c50;color:var(--c);white-space:nowrap}.tag.w{color:var(--w)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;font-size:14px}.sc{overflow-x:auto}
+label{display:block;font-size:13px;color:var(--m);margin:8px 0 3px}input,select{width:100%;background:#0b1630;color:var(--t);border:1px solid var(--bd);border-radius:8px;padding:9px}
+.err{color:var(--r);font-size:13px;min-height:18px;margin:6px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.alert{padding:10px 12px;border-radius:8px;margin:6px 0;border-left:4px solid var(--b);background:#0f2144}.alert.warn{border-color:var(--w)}.alert.crit{border-color:var(--r)}.alert.ok{border-color:var(--g)}
+.bar{height:8px;background:#1b2c50;border-radius:9px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--b),var(--c))}
+.heat{display:grid;grid-template-columns:30px repeat(24,1fr);gap:2px;font-size:9px;color:var(--m)}.heat div{min-height:12px;aspect-ratio:1;border-radius:3px}
+svg{width:100%;height:auto}svg rect{fill:#2b7fff}svg rect:hover,svg rect:focus{fill:#22d3ee}
+#tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--bd);padding:4px 8px;border-radius:6px;font-size:12px;display:none;z-index:20;max-width:260px}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--bd);border-radius:12px;max-width:440px;width:92%}dialog::backdrop{background:#000a}
+.chat{max-height:280px;overflow:auto}.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:90%;background:#0f2144}.msg.u{background:#14407d;margin-left:auto}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:#16294f;border:1px solid var(--bd);display:none;z-index:30;max-width:92%}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;color:#000;padding:6px;z-index:50}
+@media(min-width:820px){body{padding:0 0 0 220px}nav{top:0;bottom:auto;right:auto;width:220px;flex-direction:column;border:0;border-right:1px solid var(--bd);padding:16px 10px}nav button{flex:0;text-align:left;font-size:15px;padding:10px 12px;border-radius:10px}nav b{display:inline;margin-right:8px}.brand{display:block;font-weight:800;font-size:20px;margin:0 8px 14px;color:var(--c)}}
+@media print{nav,.noprint,#toast{display:none!important}body{background:#fff;color:#000;padding:0}.card{background:#fff;border-color:#999;color:#000}.k,td,th,.tag{color:#000;background:none}}
+@media(prefers-reduced-motion:no-preference){.card{animation:f .25s}@keyframes f{from{opacity:.4}}}
+</style></head><body>
+<a class="skip" href="#app">Skip to content</a><nav aria-label="Main"></nav><main id="app"></main>
+<div id="tip"></div><div id="toast" role="status"></div><input type="file" id="rf" accept=".json,application/json" hidden>
+<dialog id="adlg" aria-labelledby="adt"><form id="aform" novalidate><h2 id="adt">Appliance</h2><input type="hidden" name="id">
+<label for="a_name">Name</label><input id="a_name" name="name" maxlength="40" required>
+<label for="a_icon">Icon</label><select id="a_icon" name="icon"><option>❄️</option><option>🧊</option><option>🌀</option><option>💡</option><option>📺</option><option>🧺</option><option>💻</option><option>♨️</option><option>🍲</option><option>🚰</option><option>☕</option><option selected>🔌</option></select>
+<label for="a_w">Power (watts, 1–10,000)</label><input id="a_w" name="w" type="number" step="any" required>
+<label for="a_q">Quantity (1–50)</label><input id="a_q" name="q" type="number" step="1" value="1" required>
+<label for="a_h">Hours per day (0–24; for a fridge use average compressor hours)</label><input id="a_h" name="h" type="number" step="any" required>
+<p class="err" id="aerr" role="alert"></p><div class="row"><button class="btn">Save appliance</button><button type="button" class="btn s" data-a="close">Cancel</button></div></form></dialog>
+<dialog id="tdlg" aria-labelledby="tt"><h2 id="tt"></h2><p id="tp"></p><div class="row sp"><button class="btn s" data-a="tskip">Skip</button><button class="btn" data-a="tnext" id="tn">Next</button></div></dialog>
+<script>
+"use strict";
+const KEY='wattwise.v1',$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number(n).toLocaleString('en-PK',{maximumFractionDigits:d,minimumFractionDigits:d}),PKR=n=>'₨ '+fmt(n);
+// Sample appliances: name, icon, watts, quantity, hours/day. Values are placeholders, not measurements.
+const DEMO=[['Air conditioner (1.5 ton)','❄️',1200,1,3],['Refrigerator','🧊',150,1,10],['Ceiling fan','🌀',75,3,10],['LED light','💡',12,8,6],['Television','📺',100,1,5],['Washing machine','🧺',500,1,1],['Computer / laptop','💻',120,1,6],['Iron','♨️',1000,1,.5],['Microwave','🍲',1200,1,.3],['Water pump','🚰',750,1,1]];
+const mk=(name,demo)=>({name,demo,set:{rate:65,extra:250,tax:17,budget:28000,co2:.45,members:5},apps:demo?DEMO.map(([name,icon,w,q,h])=>({id:uid(),name,icon,w,q,h})):[]});
+const fresh=()=>{const id=uid();return{active:id,seen:false,profiles:{[id]:mk('My home',true)}}};
+// Validates stored or restored data; throws if unusable. Ids are regenerated/sanitised so they are safe in HTML attributes.
+function clean(j){if(!j||typeof j.profiles!=='object'||!j.profiles)throw new Error('This is not a WattWise backup file.');
+ const n=(v,d,lo,hi)=>{v=Number(v);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d},out={active:'',seen:!!j.seen,profiles:{}},map={};
+ for(const[id,p]of Object.entries(j.profiles)){if(!p||!Array.isArray(p.apps)||!p.set)continue;const nid=uid();map[id]=nid;
+  out.profiles[nid]={name:String(p.name||'Home').slice(0,40),demo:!!p.demo,set:{rate:n(p.set.rate,65,.1,1000),extra:n(p.set.extra,0,0,1e6),tax:n(p.set.tax,0,0,100),budget:n(p.set.budget,0,0,1e7),co2:n(p.set.co2,.45,0,5),members:Math.round(n(p.set.members,1,1,50))},
+  apps:p.apps.slice(0,100).map(a=>({id:String(a.id||uid()).replace(/[^\w-]/g,'').slice(0,12)||uid(),name:String(a.name||'Appliance').slice(0,40),icon:String(a.icon||'🔌').slice(0,4),w:n(a.w,0,0,1e4),q:Math.round(n(a.q,1,1,50)),h:n(a.h,0,0,24)}))}}
+ const ids=Object.keys(out.profiles);if(!ids.length)throw new Error('No valid household profiles found in this file.');out.active=map[j.active]||ids[0];return out}
+let S,bad=false;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){bad=!!localStorage.getItem(KEY);S=fresh()}
+const P=()=>S.profiles[S.active];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser (storage full or blocked). Use Backup in Settings.')}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',4000)}
+/* CALCULATIONS
+ appliance kWh/day = watts × quantity × hours ÷ 1000
+ month = 30 × daily; energy cost = kWh × tariff; bill = (energy + additional charges) × (1 + tax%)
+ CO2 = monthly kWh × emission factor (an assumption the user can edit). All values are estimates from entered settings. */
+function calc(p){const s=p.set,apps=p.apps.map(a=>({...a,kwh:a.w*a.q*a.h/1000})),day=apps.reduce((t,a)=>t+a.kwh,0);
+ apps.forEach(a=>{a.share=day?a.kwh/day*100:0;a.cost=a.kwh*s.rate});
+ const mKwh=day*30,energy=mKwh*s.rate,sub=energy+s.extra,tax=sub*s.tax/100;return{apps,day,week:day*7,mKwh,energy,sub,tax,bill:sub+tax,co2:mKwh*s.co2,dayCost:day*s.rate}}
+// Estimated daily series: today's total with a fixed weekday wobble (weekends +6%). Not measured data.
+const dayF=d=>1+.09*Math.sin(d.getDate()*1.9)+([0,6].includes(d.getDay())?.06:0);
+function series(c,n){const o=[],t=new Date();for(let i=n-1;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);o.push({d,k:c.day*dayF(d)})}return o}
+const HW=[2,1,1,1,1,2,4,5,4,3,3,4,5,5,4,4,5,6,8,10,10,9,6,3]; // assumed typical hourly shape of a household day
+function chart(data){const W=600,H=180,bw=W/data.length,max=Math.max(...data.map(x=>x.v),.001);
+ return`<svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Bar chart. Hover or focus a bar for details.">`+data.map((x,i)=>{const h=Math.max(2,x.v/max*H);return`<rect tabindex="0" data-tip="${esc(x.t)}" x="${i*bw+bw*.1}" y="${H-h}" width="${bw*.8}" height="${h}" rx="3"/>`}).join('')+(data.length<=14?data.map((x,i)=>`<text x="${i*bw+bw/2}" y="${H+15}" font-size="11" fill="#93a6c6" text-anchor="middle">${esc(x.l)}</text>`).join(''):'')+'</svg>'}
+function heat(c){const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],sum=HW.reduce((a,b)=>a+b),cell=(d,h)=>c.day*(d>4?1.06:1)*HW[h]/sum,max=Math.max(...HW)*c.day*1.06/sum||1;
+ let o='<div class="heat" role="img" aria-label="Estimated usage by weekday and hour"><span></span>'+HW.map((_,h)=>`<span>${h%6?'':h}</span>`).join('');
+ D.forEach((n,d)=>{o+=`<span>${n}</span>`;for(let h=0;h<24;h++){const k=cell(d,h);o+=`<div data-tip="${n} ${h}:00 ≈ ${fmt(k,2)} kWh (estimated)" style="background:rgba(34,211,238,${(.08+.92*k/max).toFixed(2)})"></div>`}});return o+'</div>'}
+function alerts(c,p){const a=[],s=p.set;if(!c.apps.length)return[{l:'',m:'No appliances yet. Add some to see estimates and alerts.'}];
+ if(s.budget>0){const r=c.bill/s.budget;if(r>1)a.push({l:'crit',m:`Projected bill ${PKR(c.bill)} is ${PKR(c.bill-s.budget)} over your ${PKR(s.budget)} budget.`});else if(r>.85)a.push({l:'warn',m:`Projected bill is ${fmt(r*100)}% of your ${PKR(s.budget)} budget.`})}
+ const top=[...c.apps].sort((x,y)=>y.kwh-x.kwh)[0];if(top.share>35)a.push({l:'warn',m:`${top.name} makes up ${fmt(top.share)}% of estimated daily use.`});
+ c.apps.forEach(x=>{if(x.h>=20&&!/fridge|refrigerator|freezer|router/i.test(x.name))a.push({l:'warn',m:`Unusual setting: ${x.name} runs ${x.h} h/day.`});if(/iron|microwave|kettle|geyser|heater/i.test(x.name)&&x.h>3)a.push({l:'warn',m:`Unusual setting: ${x.name} runs ${x.h} h/day, long for this type of appliance.`})});
+ return a.length?a:[{l:'ok',m:'No alerts. The projected bill is within budget and no unusual settings were found.'}]}
+const alertHtml=(c,p)=>alerts(c,p).map(a=>`<div class="alert ${a.l}">${esc(a.m)}</div>`).join('');
+function recs(c,p){const r=[];[...c.apps].sort((a,b)=>b.kwh-a.kwh).slice(0,3).forEach(a=>{const cut=Math.min(1,a.h),s=a.w*a.q*cut/1000*30*p.set.rate;if(s>0)r.push({s,t:`Running ${a.name} ${fmt(cut,1)} h less per day would save about ${PKR(s)} per month before taxes.`})});return r}
+const TIPS=['Switch off appliances at the wall instead of leaving them on standby.','Clean air-conditioner filters regularly; blocked filters make it work harder.','Run the washing machine with full loads.','Check the energy label when replacing an appliance.'];
+let chat=[],range=30,view='dash',tstep=0;
+function reply(q){q=q.toLowerCase();const p=P(),c=calc(p);if(!c.apps.length)return'Add some appliances first, then I can analyse them.';const top=[...c.apps].sort((a,b)=>b.kwh-a.kwh)[0];
+ if(/bill|cost|pay/.test(q))return`Projected monthly bill: ${PKR(c.bill)} (energy ${PKR(c.energy)} + additional charges ${PKR(p.set.extra)} + tax ${PKR(c.tax)}). It is an estimate from your tariff settings.`;
+ if(/high|most|top|biggest/.test(q))return`${top.name} uses the most: ${fmt(top.kwh,2)} kWh/day (${fmt(top.share)}% of the total), about ${PKR(top.cost*30)} per month before taxes.`;
+ if(/save|reduce|lower|tip/.test(q)){const r=recs(c,p);return r.length?r.map(x=>x.t).join(' '):'Your settings leave little to cut.'}
+ if(/co2|carbon|emission/.test(q))return`About ${fmt(c.co2,1)} kg CO₂ per month, using ${p.set.co2} kg per kWh. That factor is an assumption you can edit in Settings.`;
+ if(/budget/.test(q))return p.set.budget?`Budget ${PKR(p.set.budget)}; projected ${PKR(c.bill)} (${fmt(c.bill/p.set.budget*100)}%).`:'No budget is set. Add one in Settings.';
+ return'I can answer questions about your bill, top appliance, savings, carbon or budget. I am a rule-based demo, not a real AI service.'}
+const head=(t,p)=>`<div class="row sp"><h1 id="h" tabindex="-1">${t}</h1><div class="row"><span class="tag">${esc(p.name)}</span><span class="tag w">${p.demo?'Demo data':'Your entered data'}</span><span class="tag w">Estimated, not measured</span></div></div>`;
+const empty=()=>`<div class="card"><h2>No appliances yet</h2><p>Add your appliances to see usage and bill estimates.</p><button class="btn" data-a="add">Add appliance</button></div>`;
+const stat=(k,v,n)=>`<div class="card" style="margin:0"><div class="k">${k}</div><div class="v">${v}</div><div class="k">${n}</div></div>`;
+function hist(c,p){const F=[.84,.93,1.14,1.26,.97],s=p.set,now=new Date(),rows=F.map((f,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-(5-i),1),k=c.mKwh*f;return{l:d.toLocaleString('en',{month:'short'}),k,b:(k*s.rate+s.extra)*(1+s.tax/100)}});rows.push({l:'Now*',k:c.mKwh,b:c.bill});
+ return`<div class="card"><h2>Month-to-month comparison <span class="tag w">Illustrative, not real bills</span></h2>`+chart(rows.map(r=>({v:r.b,t:`${r.l}: ${PKR(r.b)} · ${fmt(r.k)} kWh`,l:r.l})))+`<div class="sc"><table><tr><th>Month</th><th>kWh</th><th>Bill</th><th>Change</th></tr>`+rows.map((r,i)=>`<tr><td>${r.l}</td><td>${fmt(r.k)}</td><td>${PKR(r.b)}</td><td>${i&&rows[i-1].b?fmt((r.b/rows[i-1].b-1)*100,1)+'%':'–'}</td></tr>`).join('')+`</table></div><p class="k">Earlier months are modelled by scaling today's settings with a fixed seasonal pattern. They are not your real history. *Now is the projected current month.</p></div>`}
+const V={
+dash:(c,p)=>{const s=p.set,h=head('Dashboard',p);if(!c.apps.length)return h+empty();
+ const sr=series(c,range),pct=s.budget?Math.min(100,c.bill/s.budget*100):0;
+ return h+`<div class="grid">${stat('Today (estimated)',fmt(c.day,2)+' kWh',PKR(c.dayCost))}${stat('This week',fmt(c.week,1)+' kWh',PKR(c.week*s.rate))}${stat('Month (30 days)',fmt(c.mKwh)+' kWh',PKR(c.energy)+' energy')}${stat('Projected bill',PKR(c.bill),'incl. charges and tax')}${stat('Carbon footprint',fmt(c.co2,1)+' kg CO₂','per month, assumed factor')}${stat('Per person',fmt(c.mKwh/s.members)+' kWh','per month')}</div>
+ ${s.budget?`<div class="card" style="margin-top:14px"><div class="row sp"><b>Monthly budget</b><span>${PKR(c.bill)} of ${PKR(s.budget)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`:''}
+ <div class="card" style="margin-top:14px"><h2>Alerts</h2>${alertHtml(c,p)}</div>
+ <div class="card"><div class="row sp"><h2>Estimated daily usage</h2><div style="width:150px"><select id="rng" aria-label="Date range">${[7,14,30].map(n=>`<option value="${n}"${n===range?' selected':''}>Last ${n} days</option>`).join('')}</select></div></div>${chart(sr.map(x=>({v:x.k,t:`${x.d.toDateString()}: ${fmt(x.k,2)} kWh ≈ ${PKR(x.k*s.rate)} (estimated)`,l:x.d.getDate()})))}<p class="k">Total for range: ${fmt(sr.reduce((a,x)=>a+x.k,0),1)} kWh (estimated). The monthly projection uses a flat 30-day average, so it can differ slightly.</p></div>
+ <div class="card"><h2>Appliance breakdown</h2>${[...c.apps].sort((a,b)=>b.kwh-a.kwh).map(a=>`<div class="row sp"><span>${a.icon} ${esc(a.name)}</span><span>${fmt(a.kwh,2)} kWh/day · ${fmt(a.share)}%</span></div><div class="bar"><i style="width:${a.share}%"></i></div>`).join('')}</div>
+ <div class="card"><h2>Usage heatmap <span class="tag w">Estimated hourly pattern</span></h2><div class="sc">${heat(c)}</div><p class="k">Hourly shape is an assumed typical household pattern applied to your total. It is not meter data.</p></div>`},
+apps:(c,p)=>head('Appliances',p)+`<div class="card"><div class="row sp"><h2>Your appliances</h2><button class="btn" data-a="add">Add appliance</button></div>${p.demo?'<p class="k">These are sample appliances. Edit them to match your home.</p>':''}${c.apps.length?`<div class="sc"><table><tr><th>Appliance</th><th>W × qty</th><th>h/day</th><th>kWh/day</th><th>₨/month</th><th></th></tr>${c.apps.map(a=>`<tr><td>${a.icon} ${esc(a.name)}</td><td>${fmt(a.w)} × ${a.q}</td><td>${a.h}</td><td>${fmt(a.kwh,2)}</td><td>${fmt(a.cost*30)}</td><td class="row"><button class="btn s" data-a="edit" data-id="${a.id}" aria-label="Edit ${esc(a.name)}">Edit</button><button class="btn d" data-a="del" data-id="${a.id}" aria-label="Delete ${esc(a.name)}">Delete</button></td></tr>`).join('')}</table></div><p class="k">₨/month is energy cost only (kWh × tariff), before charges and tax.</p>`:'<p>No appliances yet. Add your first one.</p>'}</div>`,
+adv:(c,p)=>{const h=head('Energy Advisor',p);if(!c.apps.length)return h+empty();const r=recs(c,p),top=[...c.apps].sort((a,b)=>b.kwh-a.kwh)[0];
+ return h+`<div class="card"><span class="tag w">Simulated, rule-based. No AI service is connected.</span><div class="grid" style="margin-top:12px">${stat('Highest consumer',esc(top.name),fmt(top.kwh,2)+' kWh/day')}${stat('Savings opportunity',PKR(r.reduce((a,x)=>a+x.s,0)),'per month, illustrative, before taxes')}</div></div>
+ <div class="card"><h2>Recommendations</h2>${r.map(x=>`<div class="alert">${esc(x.t)}</div>`).join('')}<p class="k">General tips (not calculated for your home):</p><ul>${TIPS.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+ <div class="card"><h2>Ask the advisor</h2><div class="chat" aria-live="polite">${chat.length?chat.map(m=>`<div class="msg${m.u?' u':''}">${esc(m.t)}</div>`).join(''):'<div class="msg">Ask about your bill, top appliance, savings, carbon or budget.</div>'}</div>
+ <div class="row" style="margin:8px 0">${['My bill','Top appliance','How to save','Carbon','Budget'].map(q=>`<button class="btn s" data-a="ask" data-q="${q}">${q}</button>`).join('')}</div>
+ <form id="cform" class="row"><div style="flex:1"><label for="q">Your question</label><input id="q" maxlength="200" autocomplete="off"></div><button class="btn" style="margin-top:22px">Send</button></form></div>`},
+bill:(c,p)=>{const s=p.set,h=head('Billing',p);if(!c.apps.length)return h+empty();
+ return h+`<div class="card"><h2>Bill calculation <span class="tag w">Estimate</span></h2><div class="sc"><table><tr><td>Energy: ${fmt(c.mKwh,1)} kWh × ₨ ${fmt(s.rate,2)}</td><td>${PKR(c.energy)}</td></tr><tr><td>Additional charges (your setting)</td><td>${PKR(s.extra)}</td></tr><tr><td>Subtotal</td><td>${PKR(c.sub)}</td></tr><tr><td>Tax ${fmt(s.tax,1)}% of subtotal</td><td>${PKR(c.tax)}</td></tr><tr><th>Projected monthly bill</th><th>${PKR(c.bill)}</th></tr></table></div><p class="k">The tariff, charges and tax are values you entered. They are not verified current rates. Real bills may use slabs, peak hours, fuel adjustments and other items, so check your own bill. A month is 30 days of today's settings.</p></div>`+hist(c,p)},
+rep:(c,p)=>{const h=head('Report',p);if(!c.apps.length)return h+empty();
+ return h+`<div class="card noprint"><div class="row"><button class="btn" data-a="csv">Download CSV</button><button class="btn s" data-a="print">Print or save as PDF</button></div><p class="k">In the print dialog, choose “Save as PDF” as the destination.</p></div>
+ <div class="card"><h2>WattWise report, ${new Date().toLocaleDateString('en-GB')}</h2><p class="k">All figures are estimates calculated from entered settings, not measured by meters.</p><table><tr><td>Daily usage</td><td>${fmt(c.day,2)} kWh</td></tr><tr><td>Monthly usage</td><td>${fmt(c.mKwh)} kWh</td></tr><tr><td>Tariff / charges / tax</td><td>₨ ${fmt(p.set.rate,2)} / ${PKR(p.set.extra)} / ${fmt(p.set.tax,1)}%</td></tr><tr><th>Projected bill</th><th>${PKR(c.bill)}</th></tr><tr><td>Carbon (est.)</td><td>${fmt(c.co2,1)} kg CO₂ / month</td></tr></table>
+ <h2 style="margin-top:14px">Appliances</h2><div class="sc"><table><tr><th>Name</th><th>W × qty</th><th>h/day</th><th>kWh/month</th><th>₨/month</th></tr>${c.apps.map(a=>`<tr><td>${esc(a.name)}</td><td>${fmt(a.w)} × ${a.q}</td><td>${a.h}</td><td>${fmt(a.kwh*30,1)}</td><td>${fmt(a.cost*30)}</td></tr>`).join('')}</table></div><h2 style="margin-top:14px">Alerts</h2>${alertHtml(c,p)}</div>`},
+set:(c,p)=>{const s=p.set,f=(n,l,v,st='any')=>`<div><label for="s_${n}">${l}</label><input id="s_${n}" name="${n}" type="number" step="${st}" value="${v}" required></div>`;
+ return head('Settings',p)+`<form id="sform" class="card" novalidate><h2>Tariff, budget and household</h2><div class="grid">${f('rate','Tariff (₨ per kWh), your assumption',s.rate)}${f('extra','Additional monthly charges (₨)',s.extra)}${f('tax','Tax or duty (%)',s.tax)}${f('budget','Monthly budget (₨, 0 turns off)',s.budget)}${f('co2','CO₂ factor (kg per kWh), assumption',s.co2)}${f('members','Household members',s.members,1)}</div><p class="err" id="serr" role="alert"></p><button class="btn">Save settings</button></form>
+ <div class="card"><h2>Household profiles</h2>${Object.entries(S.profiles).map(([id,q])=>`<div class="row sp" style="margin:6px 0"><span>${esc(q.name)} ${id===S.active?'<span class="tag">Active</span>':''}</span><span class="row">${id===S.active?'':`<button class="btn s" data-a="switch" data-id="${id}">Switch</button>`}<button class="btn s" data-a="rename" data-id="${id}">Rename</button>${Object.keys(S.profiles).length>1?`<button class="btn d" data-a="delp" data-id="${id}">Delete</button>`:''}</span></div>`).join('')}<form id="pform" class="row" novalidate><div style="flex:1"><label for="pn">New household name</label><input id="pn" maxlength="30"></div><button class="btn" style="margin-top:22px">Add profile</button></form><p class="err" id="perr" role="alert"></p></div>
+ <div class="card"><h2>Your data</h2><div class="row"><button class="btn s" data-a="backup">Backup (JSON)</button><button class="btn s" data-a="restore">Restore backup</button><button class="btn s" data-a="tour">Show tutorial</button><button class="btn s" data-a="reset">Reset demo data</button><button class="btn d" data-a="wipe">Delete all data</button></div></div>
+ <div class="card"><h2>Privacy and data</h2><p>WattWise saves your appliances and settings only in this browser's local storage. Nothing is sent to a server, and there is no account, tracking or external service. The app is a single file and works offline once loaded. Clearing browser data or using “Delete all data” removes everything, so make a backup first.</p><p class="k">WattWise has no connection to smart meters, plugs or appliances, and no AI service. All figures are calculated estimates.</p></div>`}};
+const NAV=[['dash','📊','Dashboard'],['apps','🔌','Appliances'],['adv','💬','Advisor'],['bill','🧾','Billing'],['rep','📄','Reports'],['set','⚙️','Settings']];
+function render(){const p=P(),c=calc(p);$('nav').innerHTML='<div class="brand">ϟ WattWise AI</div>'+NAV.map(([v,i,l])=>`<button data-a="nav" data-v="${v}"${v===view?' aria-current="page"':''}><b aria-hidden="true">${i}</b>${l}</button>`).join('');$('#app').innerHTML=V[view](c,p)}
+function route(){const v=location.hash.slice(1);view=V[v]?v:'dash';render();const h=$('#h');if(h)h.focus({preventScroll:true});scrollTo(0,0)}
+function openApp(a){const f=$('#aform');f.reset();f.elements.id.value=a?a.id:'';f.elements.name.value=a?a.name:'';f.elements.icon.value=a?a.icon:'🔌';f.elements.w.value=a?a.w:'';f.elements.q.value=a?a.q:1;f.elements.h.value=a?a.h:'';$('#aerr').textContent='';$('#adt').textContent=a?'Edit appliance':'Add appliance';$('#adlg').showModal()}
+function saveApp(f){const g=n=>f.elements[n].value.trim(),e=$('#aerr'),name=g('name'),w=Number(g('w')),q=Number(g('q')),h=Number(g('h')),id=f.elements.id.value;
+ if(!name||name.length>40)return e.textContent='Enter a name of 1 to 40 characters.';
+ if(g('w')===''||!Number.isFinite(w)||w<1||w>1e4)return e.textContent='Power must be between 1 and 10,000 W.';
+ if(!Number.isInteger(q)||q<1||q>50)return e.textContent='Quantity must be a whole number from 1 to 50.';
+ if(g('h')===''||!Number.isFinite(h)||h<0||h>24)return e.textContent='Hours per day must be between 0 and 24.';
+ const p=P(),rec={id:id||uid(),name,icon:f.elements.icon.value,w,q,h};if(id)p.apps=p.apps.map(a=>a.id===id?rec:a);else p.apps.push(rec);
+ p.demo=false;save();$('#adlg').close();render();toast('Appliance saved. Dashboard updated.')}
+function saveSet(f){const o={},er=[],chk=(n,l,lo,hi)=>{const r=f.elements[n].value.trim(),v=Number(r);if(r===''||!Number.isFinite(v)||v<lo||v>hi)er.push(`${l} must be between ${lo} and ${hi}.`);else o[n]=v};
+ chk('rate','Tariff',.1,1000);chk('extra','Additional charges',0,1e6);chk('tax','Tax',0,100);chk('budget','Budget',0,1e7);chk('co2','CO₂ factor',0,5);chk('members','Household members',1,50);
+ if(er.length)return $('#serr').textContent=er.join(' ');o.members=Math.round(o.members);Object.assign(P().set,o);save();render();toast('Settings saved')}
+const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function csv(c,p){const s=p.set,r=[['WattWise export (estimated values, not measured)'],['Household',p.name],['Tariff PKR per kWh (user setting)',s.rate],['Additional charges PKR',s.extra],['Tax %',s.tax],['Daily kWh',c.day.toFixed(3)],['Monthly kWh',c.mKwh.toFixed(2)],['Projected bill PKR',c.bill.toFixed(0)],['CO2 kg per month',c.co2.toFixed(1)],[],['Appliance','Watts','Quantity','Hours per day','kWh per day','kWh per month','PKR per month (energy only)']];
+ c.apps.forEach(a=>r.push([a.name,a.w,a.q,a.h,a.kwh.toFixed(3),(a.kwh*30).toFixed(2),(a.cost*30).toFixed(0)]));return'\ufeff'+r.map(x=>x.map(cell).join(',')).join('\r\n')}
+function dl(name,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+const TOUR=[['Welcome to WattWise AI','Estimate your household electricity use and bill in rupees. Everything runs in your browser.'],['Estimates, not measurements','No meters or smart plugs are connected. Every figure is calculated from the wattage and hours you enter.'],['Set up your home','Edit appliances, your tariff and your budget. Check your own bill for the real rates.'],['Your data stays here','Data is saved only in this browser. Use Backup in Settings to keep a copy.']];
+function tour(){$('#tt').textContent=TOUR[tstep][0];$('#tp').textContent=TOUR[tstep][1];$('#tn').textContent=tstep===TOUR.length-1?'Get started':'Next';const d=$('#tdlg');if(!d.open)d.showModal()}
+function endTour(){$('#tdlg').close();S.seen=true;save()}
+function ask(q){chat.push({u:1,t:q},{t:reply(q)});render();const i=$('#q');if(i)i.focus()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id,p=P();
+ if(a==='nav')location.hash=t.dataset.v;else if(a==='add')openApp();else if(a==='close')$('#adlg').close();
+ else if(a==='edit')openApp(p.apps.find(x=>x.id===id));
+ else if(a==='del'){const x=p.apps.find(y=>y.id===id);if(x&&confirm(`Delete ${x.name}?`)){p.apps=p.apps.filter(y=>y.id!==id);save();render();toast('Appliance deleted')}}
+ else if(a==='ask')ask(t.dataset.q);else if(a==='csv'){dl('wattwise-report.csv',csv(calc(p),p),'text/csv;charset=utf-8');toast('CSV downloaded')}
+ else if(a==='print'){try{window.print()}catch(x){toast('Printing is not available in this browser.')}}
+ else if(a==='backup'){dl('wattwise-backup.json',JSON.stringify(S,null,1),'application/json');toast('Backup downloaded')}
+ else if(a==='restore')$('#rf').click();
+ else if(a==='switch'&&S.profiles[id]){S.active=id;save();render()}
+ else if(a==='rename'&&S.profiles[id]){const n=(prompt('Household name',S.profiles[id].name)||'').trim();if(n&&n.length<=30){S.profiles[id].name=n;save();render()}else if(n)toast('Name must be 30 characters or fewer.')}
+ else if(a==='delp'&&Object.keys(S.profiles).length>1&&confirm('Delete this household profile and its appliances?')){delete S.profiles[id];if(S.active===id)S.active=Object.keys(S.profiles)[0];save();render()}
+ else if(a==='reset'&&confirm('Replace this household with the sample data? Your edits to it will be lost.')){S.profiles[S.active]=mk(p.name,true);save();render();toast('Demo data restored')}
+ else if(a==='wipe'&&confirm('Delete ALL households and settings from this browser? This cannot be undone.')){try{localStorage.removeItem(KEY)}catch(x){}S=fresh();chat=[];save();location.hash='dash';render();toast('All data deleted')}
+ else if(a==='tour'){tstep=0;tour()}else if(a==='tskip')endTour();else if(a==='tnext'){if(tstep>=TOUR.length-1)endTour();else{tstep++;tour()}}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='aform')saveApp(f);else if(f.id==='sform')saveSet(f);
+ else if(f.id==='cform'){const q=f.elements.q?f.elements.q.value.trim():$('#q').value.trim();if(q)ask(q)}
+ else if(f.id==='pform'){const n=$('#pn').value.trim(),er=$('#perr');if(!n||n.length>30)return er.textContent='Enter a name of 1 to 30 characters.';if(Object.keys(S.profiles).length>=8)return er.textContent='You can keep up to 8 profiles.';const id=uid();S.profiles[id]=mk(n,false);S.active=id;save();render();toast('Profile added. Add its appliances next.')}});
+document.addEventListener('change',e=>{if(e.target.id==='rng'){range=+e.target.value;render()}
+ if(e.target.id==='rf'){const fl=e.target.files[0];e.target.value='';if(!fl)return;if(fl.size>1e6)return toast('That file is too large to be a WattWise backup.');
+  fl.text().then(t=>{S=clean(JSON.parse(t));S.seen=true;save();render();toast('Backup restored')}).catch(x=>toast('Restore failed: '+(x instanceof SyntaxError?'the file is not valid JSON.':x.message)))}});
+// Chart tooltips: shown on hover and on keyboard focus.
+const tip=$('#tip'),show=(el,x,y)=>{tip.textContent=el.dataset.tip;tip.style.display='block';tip.style.left=Math.min(x+12,innerWidth-270)+'px';tip.style.top=(y+14)+'px'};
+document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');t?show(t,e.clientX,e.clientY):tip.style.display='none'});
+document.addEventListener('focusin',e=>{const t=e.target.closest('[data-tip]');if(t){const r=t.getBoundingClientRect();show(t,r.left,r.top-30)}});
+document.addEventListener('focusout',()=>tip.style.display='none');
+addEventListener('hashchange',route);addEventListener('offline',()=>toast('You are offline. WattWise keeps working.'));addEventListener('online',()=>toast('Back online.'));
+route();if(bad)toast('Saved data could not be read, so sample data was loaded.');
+if(!S.seen)tour();else{const a=alerts(calc(P()),P()).find(x=>x.l==='crit'||x.l==='warn');if(a)toast(a.m)}
+</script></body></html>
