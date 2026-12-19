@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="WattWise — a demo energy manager with simulated readings, smart alerts, a daily budget tracker and usage trends. No real appliances or AI service involved.">
+<title>WattWise — Smart Energy Manager (Demo)</title>
+<style>
+/* ============ Theme ============ */
+:root{
+  --bg:#0a1020;
+  --bg2:#101827;
+  --panel:#111c34;
+  --panel2:#0d1730;
+  --line:rgba(57,255,136,.16);
+  --line-soft:rgba(143,163,196,.16);
+  --green:#39ff88;
+  --green-d:#1fbf62;
+  --green-glow:rgba(57,255,136,.35);
+  --text:#e8f0ff;
+  --muted:#8fa3c4;
+  --amber:#ffb84d;
+  --red:#ff5d7a;
+  --blue:#5aa9ff;
+  --radius:18px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 85% -8%,rgba(57,255,136,.10),transparent 62%),
+    radial-gradient(900px 600px at -10% 8%,rgba(40,90,255,.20),transparent 62%),
+    linear-gradient(180deg,#0a1020 0%,#0c1528 55%,#0a1020 100%);
+}
+h1,h2,h3,h4{line-height:1.2;overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(14px,4vw,28px)}
+.muted{color:var(--muted)}
+.fine{font-size:12.5px;color:var(--muted);line-height:1.5}
+b,strong{font-variant-numeric:tabular-nums}
+
+/* ============ Header ============ */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(10,16,32,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding-top:env(safe-area-inset-top,0px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:19px;color:#04130a;background:linear-gradient(135deg,var(--green),#9dffc4);box-shadow:0 0 18px var(--green-glow)}
+.brand-name{font-weight:800;font-size:20px;letter-spacing:.2px}
+.top-right{display:flex;align-items:center;gap:10px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--green);padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(57,255,136,.06);white-space:nowrap}
+.status .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.8s infinite}
+.status.paused{color:var(--amber);border-color:rgba(255,184,77,.35);background:rgba(255,184,77,.07)}
+.status.paused .dot{background:var(--amber);box-shadow:0 0 10px var(--amber);animation:none}
+.bell{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;text-decoration:none;border:1px solid var(--line-soft);background:rgba(255,255,255,.03);font-size:18px}
+.bell b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font-size:11px;background:var(--green);color:#04130a}
+.bell.has{border-color:rgba(255,93,122,.5)}
+.bell.has b{background:var(--red);color:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ============ Hero ============ */
+.hero{padding:clamp(26px,6vw,52px) 0 18px}
+.tagline{color:var(--green);font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;margin-bottom:10px}
+h1{font-size:clamp(28px,6.4vw,50px);font-weight:800;letter-spacing:-.02em}
+h1 span{color:var(--green);text-shadow:0 0 28px var(--green-glow)}
+.lead{margin-top:12px;color:var(--muted);max-width:62ch;font-size:clamp(14.5px,2.2vw,17px)}
+
+/* ============ Pills & buttons ============ */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);color:var(--green);background:rgba(57,255,136,.08);white-space:nowrap}
+.pill.sim{color:var(--blue);border-color:rgba(90,169,255,.4);background:rgba(90,169,255,.09)}
+.pill.demo{color:#04130a;background:var(--green);border-color:var(--green)}
+.pill.warn{color:var(--amber);border-color:rgba(255,184,77,.45);background:rgba(255,184,77,.09)}
+.pill.crit{color:var(--red);border-color:rgba(255,93,122,.5);background:rgba(255,93,122,.1)}
+.pill.info{color:var(--blue);border-color:rgba(90,169,255,.4);background:rgba(90,169,255,.09)}
+.pill.idle{color:var(--muted);border-color:var(--line-soft);background:rgba(143,163,196,.07)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(57,255,136,.09);color:var(--green);font-weight:700;font-size:14px;cursor:pointer;transition:background .15s,transform .1s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.btn:hover{background:rgba(57,255,136,.17);box-shadow:0 0 16px rgba(57,255,136,.18)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line-soft)}
+.btn.ghost:hover{background:rgba(255,255,255,.05);box-shadow:none}
+.btn.mini{min-height:36px;padding:5px 10px;font-size:12.5px}
+.link{background:none;border:0;color:var(--blue);cursor:pointer;font-size:12.5px;font-weight:600;padding:6px 4px;min-height:32px}
+.ctl{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+select,input[type=number]{min-height:42px;padding:8px 10px;border-radius:12px;border:1px solid var(--line-soft);background:#0b1429;color:var(--text);font-size:16px}
+select{cursor:pointer;max-width:100%;min-width:0;text-overflow:ellipsis}
+
+/* ============ Demo banner ============ */
+.demo-banner{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgba(57,255,136,.07),rgba(57,255,136,.02));padding:14px clamp(14px,3vw,20px);display:grid;gap:12px}
+.demo-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.demo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.clock{font-size:13.5px;color:var(--muted);margin-right:auto}
+.clock b{color:var(--text)}
+.refresh-meter{height:3px;border-radius:3px;background:rgba(143,163,196,.15);overflow:hidden}
+.refresh-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green-d),var(--green));box-shadow:0 0 8px var(--green)}
+.refresh-meter i.run{animation:fill var(--refresh,3s) linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+.demo-foot{font-size:12.5px;color:var(--muted)}
+
+/* ============ Sections & cards ============ */
+.section{margin-top:clamp(26px,5vw,40px)}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(20px,3.6vw,27px);font-weight:800;letter-spacing:-.01em}
+.sec-head p{color:var(--muted);font-size:14px;margin-top:2px}
+.card{background:linear-gradient(180deg,rgba(19,32,62,.88),rgba(13,23,46,.9));border:1px solid var(--line);border-radius:var(--radius);padding:clamp(14px,3.4vw,22px);min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card-head h3{font-size:16.5px;font-weight:700}
+.sub{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* ============ Stat cards ============ */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.stat{padding:clamp(12px,2.6vw,18px)}
+.stat .lbl{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.stat .val{font-size:clamp(22px,4.4vw,32px);font-weight:800;margin:6px 0 2px;color:var(--green);text-shadow:0 0 22px rgba(57,255,136,.25);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .val small{font-size:.5em;color:var(--muted);font-weight:600;text-shadow:none;margin-left:3px}
+.stat .hint{font-size:12px;color:var(--muted)}
+.stat .hint b{color:var(--text)}
+.flash{animation:flash .7s ease}
+@keyframes flash{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+.live-dot{color:var(--green);animation:pulse 1.8s infinite}
+
+/* ============ Smart alerts layout ============ */
+.smart-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"budget alerts" "trend alerts";gap:14px;align-items:start}
+#budgetCard{grid-area:budget}
+#trendCard{grid-area:trend}
+#alertsCard{grid-area:alerts}
+
+/* Budget */
+.budget-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-bottom:12px}
+.big-pct{font-size:clamp(38px,9vw,54px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.big-pct small{font-size:.38em;color:var(--muted);font-weight:600;margin-left:6px}
+.used-line{font-size:14px;color:var(--muted);text-align:right}
+.used-line b{color:var(--text)}
+.bar-wrap{position:relative;padding-top:38px}
+.bar{position:relative;height:22px;border-radius:12px;background:rgba(143,163,196,.13);border:1px solid var(--line-soft);overflow:visible}
+.bar-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:12px;background:linear-gradient(90deg,var(--green-d),var(--green));box-shadow:0 0 14px var(--green-glow);transition:width .8s ease,background .4s}
+.bar.warn .bar-fill{background:linear-gradient(90deg,#d98a1c,var(--amber));box-shadow:0 0 14px rgba(255,184,77,.4)}
+.bar.crit .bar-fill{background:repeating-linear-gradient(135deg,var(--red) 0 10px,#c93a58 10px 20px);box-shadow:0 0 16px rgba(255,93,122,.5)}
+.bar-ticks{position:absolute;inset:0;pointer-events:none}
+.bar-ticks i{position:absolute;top:0;bottom:0;width:1px;background:rgba(232,240,255,.22)}
+.bar-proj{position:absolute;top:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:left .8s ease;font-size:10.5px;font-weight:700;color:var(--blue);white-space:nowrap;pointer-events:none}
+.bar-proj::after{content:"";width:2px;height:36px;background:var(--blue);box-shadow:0 0 8px var(--blue);margin-top:1px;border-radius:2px}
+.bar-proj.right{transform:translateX(-100%);align-items:flex-end}
+.bar-proj.right::after{margin-right:-1px}
+.bar-proj.over{color:var(--amber)}
+.bar-proj.over::after{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.bar-scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:6px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.metric{background:rgba(255,255,255,.03);border:1px solid var(--line-soft);border-radius:14px;padding:10px 12px;min-width:0}
+.metric dt{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.metric dd{font-weight:800;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
+.metric dd small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.metric.good dd{color:var(--green)}
+.metric.bad dd{color:var(--red)}
+.metric.mid dd{color:var(--amber)}
+.budget-set{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px;border:1px dashed var(--line-soft);border-radius:14px;margin-bottom:14px}
+.field{display:grid;gap:4px;font-size:12px;color:var(--muted);flex:1 1 120px;min-width:0}
+.field input{width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 100%}
+.chip{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line-soft);background:transparent;color:var(--text);font-size:13px;cursor:pointer}
+.chip:hover,.chip.on{border-color:var(--green);color:var(--green);background:rgba(57,255,136,.08)}
+.forecast{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:rgba(57,255,136,.05)}
+.forecast.warn{border-color:rgba(255,184,77,.45);background:rgba(255,184,77,.07)}
+.forecast.crit{border-color:rgba(255,93,122,.5);background:rgba(255,93,122,.08)}
+.forecast h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.forecast p.main{font-size:14.5px}
+.forecast p.main b{color:var(--text)}
+.forecast .fine{margin-top:6px}
+
+/* Trend */
+.trend-main{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.trend-arrow{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;border:1px solid var(--line);background:rgba(57,255,136,.08);color:var(--green);flex:none}
+.trend-arrow.up{color:var(--amber);border-color:rgba(255,184,77,.45);background:rgba(255,184,77,.09)}
+.trend-arrow.flat{color:var(--blue);border-color:rgba(90,169,255,.4);background:rgba(90,169,255,.09)}
+.trend-pct{font-size:clamp(22px,5vw,28px);font-weight:800;font-variant-numeric:tabular-nums}
+.trend-txt{font-size:13px;color:var(--muted)}
+.big-spark{height:86px;margin:8px 0}
+.trend-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.trend-meta b{color:var(--text)}
+
+/* Sparklines */
+.spark{width:100%;height:100%;display:block;overflow:visible}
+.spark polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.spark .base{stroke:rgba(143,163,196,.55);stroke-width:1.2;stroke-dasharray:4 4}
+.spark .line{stroke:var(--green);filter:drop-shadow(0 0 3px rgba(57,255,136,.5))}
+.spark .area{stroke:none}
+.spark.warn .line{stroke:var(--amber);filter:drop-shadow(0 0 3px rgba(255,184,77,.5))}
+.spark.crit .line{stroke:var(--red);filter:drop-shadow(0 0 3px rgba(255,93,122,.5))}
+.spark.flat .line{stroke:var(--blue);filter:drop-shadow(0 0 3px rgba(90,169,255,.5))}
+
+/* Alerts */
+.alert-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}
+.alert-controls .btn{flex:1 1 150px}
+.alert-controls .ctl{flex:1 1 100%;display:flex;min-width:0}
+.alert-controls select{flex:1;min-width:0;width:100%}
+.alert-item{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:11px 12px;border-radius:14px;border:1px solid var(--line-soft);background:rgba(255,255,255,.03);margin-bottom:8px;min-width:0}
+.alert-item .ico{font-size:18px;line-height:1.3}
+.alert-item h5{font-size:14px;font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center;overflow-wrap:anywhere}
+.alert-item p{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.alert-item .meta{font-size:11.5px;color:var(--muted);margin-top:4px;opacity:.85}
+.alert-item.warning{border-color:rgba(255,184,77,.45);background:rgba(255,184,77,.07)}
+.alert-item.critical{border-color:rgba(255,93,122,.5);background:rgba(255,93,122,.08)}
+.alert-item.ok{border-color:var(--line);background:rgba(57,255,136,.05)}
+.alert-item.info{border-color:rgba(90,169,255,.35);background:rgba(90,169,255,.06)}
+.alert-item.resolved{opacity:.72}
+.empty-ok{padding:12px;border-radius:14px;border:1px dashed var(--line);color:var(--green);font-size:13.5px;background:rgba(57,255,136,.04)}
+.feed{list-style:none;max-height:340px;overflow:auto;padding-right:2px;-webkit-overflow-scrolling:touch}
+.feed .alert-item{margin-bottom:6px}
+.feed:empty::after{content:"No alerts yet. Alerts appear here when simulated readings go unusually high.";display:block;font-size:13px;color:var(--muted);padding:8px 2px}
+
+/* ============ Insight + appliances ============ */
+.insight{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(57,255,136,.06);margin-bottom:14px}
+.insight-tag{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--green)}
+.insight p{font-size:14px;flex:1 1 220px}
+.insight small{flex:1 1 100%;color:var(--muted);font-size:12px}
+.appliance-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.app{display:grid;gap:8px;transition:border-color .3s,box-shadow .3s}
+.app.warning{border-color:rgba(255,184,77,.55);box-shadow:0 0 22px rgba(255,184,77,.10)}
+.app.critical{border-color:rgba(255,93,122,.6);box-shadow:0 0 24px rgba(255,93,122,.16)}
+.app-top{display:flex;align-items:center;gap:12px}
+.app-ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:rgba(57,255,136,.08);border:1px solid var(--line);flex:none}
+.app-top h3{font-size:16px}
+.app-top .app-sub{font-size:12px;color:var(--muted)}
+.app-top > div{flex:1;min-width:0}
+.app-w{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.app-w .w{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.delta{font-size:13px;font-weight:700;color:var(--green)}
+.delta.warn{color:var(--amber)}
+.delta.crit{color:var(--red)}
+.tr{font-size:13px;font-weight:700;color:var(--muted)}
+.tr.up{color:var(--amber)}
+.tr.down{color:var(--green)}
+.app-base{font-size:13px;color:var(--muted)}
+.app-base b{color:var(--text)}
+.app-spark{height:46px}
+.app-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.app-foot b{color:var(--text)}
+
+/* ============ Advisor ============ */
+.kicker{color:var(--green);font-weight:700;font-size:13px;letter-spacing:.06em;margin-bottom:6px}
+.advisor h3{font-size:16.5px;margin:20px 0 8px}
+.top-consumer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(57,255,136,.05);margin-top:14px}
+.top-consumer .lab{font-size:11.5px;letter-spacing:.12em;color:var(--muted);font-weight:700;flex:1 1 100%}
+.top-consumer b{font-size:22px;color:var(--green)}
+.top-consumer span{color:var(--muted);font-size:13.5px}
+.recs{list-style:none;display:grid;gap:8px}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:11px 12px;border-radius:14px;border:1px solid var(--line-soft);background:rgba(255,255,255,.03)}
+.rec.warning{border-color:rgba(255,184,77,.4)}
+.rec.critical{border-color:rgba(255,93,122,.45)}
+.rec .ico{font-size:18px}
+.rec h4{font-size:14px}
+.rec p{font-size:13px;color:var(--muted);margin-top:2px}
+.cost-row{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr auto;gap:10px;align-items:center;padding:7px 0;font-size:13.5px}
+.cost-row .nm{overflow-wrap:anywhere}
+.cost-track{height:10px;border-radius:8px;background:rgba(143,163,196,.13);overflow:hidden}
+.cost-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--green-d),var(--green));transition:width .8s}
+.cost-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.savings{margin-top:16px;padding:14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(57,255,136,.10),rgba(90,169,255,.06))}
+.savings .lab{font-size:11.5px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.savings b{display:block;font-size:clamp(24px,5vw,32px);color:var(--green);margin:2px 0}
+
+/* ============ Usage chart ============ */
+.usage-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.usage-top .v{font-size:clamp(26px,5.5vw,38px);font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+.usage-top .v small{font-size:.42em;color:var(--muted);margin-left:4px}
+.chart{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px}
+.y-axis{display:flex;flex-direction:column;justify-content:space-between;font-size:10.5px;color:var(--muted);text-align:right;height:190px;padding-bottom:0}
+.plot{position:relative;height:190px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:clamp(1px,.4vw,4px);border-bottom:1px solid var(--line-soft);background:
+  linear-gradient(to bottom,transparent calc(50% - .5px),rgba(143,163,196,.14) calc(50% - .5px),rgba(143,163,196,.14) calc(50% + .5px),transparent calc(50% + .5px))}
+.col{position:relative;height:100%;border-radius:4px}
+.col .ghost{position:absolute;left:0;right:0;bottom:0;border:1px dashed rgba(143,163,196,.5);border-bottom:0;border-radius:4px 4px 0 0;background:rgba(143,163,196,.06);transition:height .6s}
+.col .act{position:absolute;left:12%;right:12%;bottom:0;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--green),var(--green-d));box-shadow:0 0 10px rgba(57,255,136,.3);transition:height .6s}
+.col.high .act{background:linear-gradient(180deg,var(--amber),#d98a1c);box-shadow:0 0 10px rgba(255,184,77,.35)}
+.col.now{background:rgba(57,255,136,.08);outline:1px solid rgba(57,255,136,.4);outline-offset:0}
+.x-axis{grid-column:2;min-width:0;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:clamp(1px,.4vw,4px);font-size:10.5px;color:var(--muted);text-align:center}
+.x-axis span{display:flex;justify-content:center;min-width:0;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+
+/* ============ Disclaimer / footer ============ */
+.important{border:1px solid rgba(90,169,255,.4);background:rgba(90,169,255,.07);border-radius:var(--radius);padding:16px 18px;font-size:14px;color:#cfe0ff}
+.important strong{color:#fff}
+footer{margin-top:28px;padding:20px 0 calc(28px + var(--safe-b));border-top:1px solid var(--line-soft);color:var(--muted);font-size:12.5px;text-align:center}
+
+/* ============ Toasts ============ */
+#toasts{position:fixed;right:14px;top:calc(70px + env(safe-area-inset-top,0px));z-index:100;display:grid;gap:8px;width:min(380px,calc(100vw - 28px));pointer-events:none}
+.toast{pointer-events:auto;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:12px 14px;border-radius:14px;background:#0d1a33;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slide .35s ease}
+.toast.warning{border-color:rgba(255,184,77,.6)}
+.toast.critical{border-color:rgba(255,93,122,.7)}
+.toast.info{border-color:rgba(90,169,255,.5)}
+.toast h5{font-size:13.5px}
+.toast p{font-size:12.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.toast button{background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;min-width:32px;min-height:32px}
+.toast.out{opacity:0;transform:translateY(-8px);transition:.3s}
+@keyframes slide{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+
+/* ============ Responsive ============ */
+@media (max-width:980px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .smart-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"budget" "trend" "alerts"}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:600px){
+  .status{padding:5px 9px;font-size:12px}
+  .brand-name{font-size:18px}
+  .stats{gap:10px}
+  .stat .val{font-size:22px}
+  .demo-controls .btn,.demo-controls .ctl{flex:1 1 140px}
+  .demo-controls .ctl select{flex:1}
+  .clock{flex:1 1 100%}
+  .used-line{text-align:left}
+  .cost-row{grid-template-columns:1fr auto;grid-template-areas:"nm val" "bar bar"}
+  .cost-row .nm{grid-area:nm}
+  .cost-row b{grid-area:val}
+  .cost-row .cost-track{grid-area:bar}
+  .chart{grid-template-columns:28px minmax(0,1fr)}
+  .x-axis span:not(:nth-child(3n+1)){visibility:hidden}
+  #toasts{left:14px;right:14px;width:auto}
+  .y-axis,.plot{height:160px}
+  .big-pct{font-size:40px}
+}
+@media (max-width:360px){
+  .status #sysStatusText{display:none}
+  .metrics{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="#top" aria-label="WattWise home">
+      <span class="logo" aria-hidden="true">ϟ</span>
+      <span class="brand-name">WattWise</span>
+    </a>
+    <div class="top-right">
+      <span class="status" id="sysStatus"><i class="dot" aria-hidden="true"></i><span id="sysStatusText">System running</span></span>
+      <a class="bell" id="bell" href="#alerts" aria-label="0 active alerts"><span aria-hidden="true">🔔</span><b id="bellCount">0</b></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <section class="hero">
+    <p class="tagline">Your energy, understood</p>
+    <h1>Smarter energy. <span>Lower bills.</span></h1>
+    <p class="lead">See appliance usage, cost estimates and ways to save. Smart alerts flag unusually high consumption and a daily budget tracker keeps you on target. Everything here runs on simulated demo data.</p>
+  </section>
+
+  <section class="demo-banner" aria-label="Demo mode and simulation controls">
+    <div class="demo-line"><span class="pill demo">Demo mode</span><span>Simulated readings update automatically</span></div>
+    <div class="demo-controls">
+      <div class="clock">🕒 Simulated time <b id="simClock">8:00 AM</b> · Day <b id="simDay">1</b></div>
+      <label class="ctl">Speed
+        <select id="speedSel" aria-label="Simulation speed">
+          <option value="1">Real time (×1)</option>
+          <option value="60">Demo (×60)</option>
+          <option value="120" selected>Demo (×120)</option>
+          <option value="300">Fast (×300)</option>
+        </select>
+      </label>
+      <button class="btn" id="pauseBtn" type="button">⏸ Pause</button>
+      <button class="btn ghost" id="restartBtn" type="button">↻ Restart day</button>
+    </div>
+    <div class="refresh-meter" aria-hidden="true"><i id="refreshFill"></i></div>
+    <div class="demo-foot" id="lastReading">Waiting for first simulated reading…</div>
+  </section>
+
+  <section class="stats" aria-label="Today's energy summary (simulated)">
+    <article class="card stat">
+      <div class="lbl"><span aria-hidden="true">⚡</span> Electricity used today</div>
+      <div class="val" id="stKwh">8.42<small>kWh</small></div>
+      <div class="hint">Estimated daily total · <b id="stSoFar">0.00 kWh</b> so far</div>
+    </article>
+    <article class="card stat">
+      <div class="lbl"><span aria-hidden="true">₨</span> Estimated cost today</div>
+      <div class="val" id="stCost">₨ 547</div>
+      <div class="hint">At ₨65 per kWh</div>
+    </article>
+    <article class="card stat">
+      <div class="lbl"><span aria-hidden="true">◷</span> Monthly projection</div>
+      <div class="val" id="stMonth">₨ 16,410</div>
+      <div class="hint">Based on today's usage</div>
+    </article>
+    <article class="card stat">
+      <div class="lbl"><span aria-hidden="true">⌂</span> Connected appliances</div>
+      <div class="val"><span id="stApps">5</span> <span class="live-dot" aria-hidden="true">●</span></div>
+      <div class="hint">Demo devices online</div>
+    </article>
+  </section>
+
+  <!-- ================= Smart Energy Alerts (new) ================= -->
+  <section class="section" id="alerts" aria-labelledby="alertsTitle">
+    <div class="sec-head">
+      <div>
+        <h2 id="alertsTitle">Smart Energy Alerts</h2>
+        <p>Checked automatically on every simulated reading refresh</p>
+      </div>
+      <span class="pill sim">Simulated data</span>
+    </div>
+
+    <div class="smart-grid">
+
+      <!-- Budget -->
+      <article class="card" id="budgetCard" aria-labelledby="budgetTitle">
+        <div class="card-head">
+          <h3 id="budgetTitle">Daily electricity budget</h3>
+          <span class="pill" id="budgetState">On track</span>
+        </div>
+        <div class="budget-top">
+          <div class="big-pct"><span id="budgetPct">0</span>%<small>of budget used</small></div>
+          <div class="used-line"><b id="usedKwh">0.00 kWh</b> · <b id="usedPkr">₨ 0</b><br>used so far (simulated)</div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-proj" id="barProj" style="left:50%"><span id="barProjLbl">Projected</span></div>
+          <div class="bar" id="bar" role="progressbar" aria-label="Share of daily budget used (simulated)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="bar-fill" id="barFill"></div>
+            <div class="bar-ticks" aria-hidden="true"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><i style="left:90%"></i></div>
+          </div>
+          <div class="bar-scale" aria-hidden="true"><span>0</span><span>50%</span><span>75%</span><span>Budget</span></div>
+        </div>
+        <dl class="metrics">
+          <div class="metric" id="mBudget"><dt>Daily budget</dt><dd id="mBudgetV">—<small id="mBudgetS"></small></dd></div>
+          <div class="metric" id="mRemain"><dt id="mRemainT">Remaining</dt><dd id="mRemainV">—<small id="mRemainS"></small></dd></div>
+          <div class="metric" id="mProj"><dt>Projected finish</dt><dd id="mProjV">—<small id="mProjS"></small></dd></div>
+          <div class="metric" id="mDiff"><dt id="mDiffT">Vs budget</dt><dd id="mDiffV">—<small id="mDiffS"></small></dd></div>
+        </dl>
+        <form class="budget-set" id="budgetForm" onsubmit="return false" aria-label="Set daily budget">
+          <label class="field">Budget (kWh)
+            <input type="number" id="budKwh" inputmode="decimal" min="0.5" max="200" step="0.5" value="8">
+          </label>
+          <label class="field">Budget (₨ PKR)
+            <input type="number" id="budPkr" inputmode="numeric" min="30" max="13000" step="10" value="520">
+          </label>
+          <div class="chips" role="group" aria-label="Budget presets">
+            <button type="button" class="chip" data-kwh="6">6 kWh</button>
+            <button type="button" class="chip" data-kwh="8">8 kWh</button>
+            <button type="button" class="chip" data-kwh="10">10 kWh</button>
+            <button type="button" class="chip" data-kwh="12">12 kWh</button>
+          </div>
+        </form>
+        <div class="forecast" id="forecastBox" aria-live="polite">
+          <h4>Budget exceeding forecast</h4>
+          <p class="main" id="forecastText">Calculating…</p>
+          <p class="fine">Simple projection: today's simulated usage so far plus the typical pattern for the rest of the day, scaled by each appliance's recent usage. It is an estimate from generated sample data, not a prediction from a real model.</p>
+        </div>
+      </article>
+
+      <!-- Trend -->
+      <article class="card" id="trendCard" aria-labelledby="trendTitle">
+        <div class="card-head">
+          <h3 id="trendTitle">Consumption trend</h3>
+          <span class="pill info" id="trendPill">▬ Steady</span>
+        </div>
+        <div class="trend-main">
+          <div class="trend-arrow flat" id="trendArrow" aria-hidden="true">▬</div>
+          <div>
+            <div class="trend-pct" id="trendPct">0%</div>
+            <div class="trend-txt" id="trendTxt">vs the previous 5 readings</div>
+          </div>
+        </div>
+        <div class="big-spark" id="trendSpark" role="img" aria-label="Total simulated power over recent readings"></div>
+        <div class="trend-meta">
+          <span>Now <b id="trNow">0 W</b></span>
+          <span>Avg (last 5) <b id="trAvg">0 W</b></span>
+          <span>Peak (window) <b id="trPeak">0 W</b></span>
+        </div>
+        <p class="fine">Compares the average total power of the latest 5 simulated readings with the 5 before them. Changes within ±5% count as steady. The dashed line is the typical pattern for this time of day.</p>
+      </article>
+
+      <!-- Alerts -->
+      <article class="card" id="alertsCard" aria-labelledby="alertListTitle">
+        <div class="card-head">
+          <h3 id="alertListTitle">Alerts</h3>
+          <span class="pill" id="alertCountPill">0 active</span>
+        </div>
+        <div class="alert-controls">
+          <label class="ctl">Sensitivity
+            <select id="sensSel" aria-label="Alert sensitivity">
+              <option value="sensitive">Sensitive: alert at +20%</option>
+              <option value="balanced" selected>Balanced: alert at +30%</option>
+              <option value="relaxed">Relaxed: alert at +50%</option>
+            </select>
+          </label>
+          <button class="btn" id="spikeBtn" type="button">⚡ Simulate a spike</button>
+        </div>
+        <h4 class="sub">Active now</h4>
+        <div id="activeAlerts" aria-live="polite"></div>
+        <h4 class="sub"><span>Alert history</span><button class="link" id="clearBtn" type="button">Clear</button></h4>
+        <ol class="feed" id="feed" aria-label="Alert history"></ol>
+        <p class="fine" style="margin-top:10px">An alert starts when an appliance's simulated draw stays above its typical baseline for this time of day across 2 readings in a row, and clears after it settles. Rule-based checks on generated sample data. No AI and no connected hardware.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= Appliance monitoring ================= -->
+  <section class="section" id="monitoring" aria-labelledby="monTitle">
+    <div class="sec-head">
+      <div>
+        <h2 id="monTitle">Appliance monitoring</h2>
+        <p>Auto-refreshing sample data</p>
+      </div>
+      <span class="pill sim">Simulated data</span>
+    </div>
+    <div class="insight" role="status">
+      <span class="insight-tag">✦ ENERGY INSIGHT · DEMO</span>
+      <p id="insightText">Analysing usage...</p>
+      <small>Automatically updated from sample readings.</small>
+    </div>
+    <div class="appliance-grid" id="applianceGrid"></div>
+  </section>
+
+  <!-- ================= Advisor ================= -->
+  <section class="section" id="advisor" aria-labelledby="advTitle">
+    <div class="sec-head">
+      <div>
+        <h2 id="advTitle">Energy Advisor</h2>
+        <p>Automatic analysis</p>
+      </div>
+      <span class="pill sim">Live demo analysis</span>
+    </div>
+    <div class="card advisor">
+      <p class="kicker">✦ Your energy insights</p>
+      <p class="muted">The advisor applies simple built-in rules to the simulated appliance readings to find ways to cut consumption. It is rule-based demo logic, not an AI model.</p>
+
+      <div class="top-consumer">
+        <div class="lab">HIGHEST POWER CONSUMER</div>
+        <b id="topName">Analysing...</b>
+        <span id="topMeta"></span>
+      </div>
+
+      <h3>Recommendations based on today's usage</h3>
+      <ul class="recs" id="recs"></ul>
+
+      <h3>Estimated appliance costs</h3>
+      <p class="fine">Monthly costs assume daily runtime like today's simulated usage.</p>
+      <div id="costList"></div>
+
+      <div class="savings">
+        <div class="lab">MONTHLY SAVINGS OPPORTUNITY</div>
+        <b id="saveVal">Calculating...</b>
+        <span class="fine" id="saveNote">Illustrative estimate. Savings are not guaranteed.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Usage overview ================= -->
+  <section class="section" id="usage" aria-labelledby="usageTitle">
+    <div class="sec-head">
+      <div>
+        <h2 id="usageTitle">Usage overview</h2>
+        <p>Illustrative daily pattern</p>
+      </div>
+      <span class="pill sim">Simulated data</span>
+    </div>
+    <div class="card">
+      <div class="usage-top">
+        <div>
+          <div class="v" id="usageTotal">8.42<small>kWh</small></div>
+          <div class="fine">Today's estimated consumption</div>
+        </div>
+        <div class="fine" id="usageSoFar" style="text-align:right"></div>
+      </div>
+      <div class="chart">
+        <div class="y-axis" id="yAxis" aria-hidden="true"><span>—</span><span>—</span><span>0</span></div>
+        <div class="plot" id="plot" role="img" aria-label="Hourly electricity use across the simulated day"></div>
+        <div class="x-axis" id="xAxis" aria-hidden="true"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--green)"></i>Simulated usage so far</span>
+        <span><i style="border:1px dashed rgba(143,163,196,.7)"></i>Typical pattern</span>
+        <span><i style="background:var(--amber)"></i>Above typical</span>
+        <span><i style="outline:1px solid rgba(57,255,136,.5)"></i>Current hour</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="important" role="note">
+      <strong>Important:</strong> All readings, alerts, budget forecasts and recommendations on this page are simulated. WattWise does not connect to real appliances, meters or a live AI service. Alerts and forecasts come from simple rules applied to generated sample numbers. Real monitoring needs smart meters, smart plugs or appliance integrations. The ₨65/kWh tariff is illustrative.
+    </div>
+  </section>
+
+  <footer>
+    WattWise · Demo project with simulated data · No hardware or AI connectivity
+  </footer>
+</main>
+
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+<noscript><p style="padding:20px;text-align:center;color:#e8f0ff">WattWise needs JavaScript enabled to run its simulated readings.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   WattWise: simulated-data engine
+   Everything below is generated in the browser. No network calls,
+   no hardware, no AI service.
+   ===================================================================== */
+
+/* ---------- Config ---------- */
+const TARIFF = 65;              // PKR per kWh (illustrative)
+const REFRESH_MS = 3000;        // one simulated reading every 3 s
+const HISTORY_LEN = 40;         // readings kept for sparklines / trend
+const TREND_WIN = 5;            // readings per trend window
+const TREND_BAND = 0.05;        // ±5% counts as steady
+const DAYS_IN_MONTH = 30;
+const START_MIN = 8 * 60;       // simulated day starts at 8:00 AM
+const SPIKE_CHANCE = 0.010;     // per appliance per reading
+const SENS = {
+  sensitive: { warn: 1.20, crit: 1.45 },
+  balanced:  { warn: 1.30, crit: 1.70 },
+  relaxed:   { warn: 1.50, crit: 2.00 }
+};
+
+/* Appliance definitions. "profile" is a typical 24-hour usage shape
+   (fraction of "base" watts at the start of each hour). */
+const DEFS = [
+  { id:'ac', name:'Air Conditioner', icon:'❄️', sub:'Demo device · living room', base:300, standby:2,
+    tip:'Set the thermostat to 24–26 °C and clean the filters regularly.',
+    profile:[0,0,0,0,0,0,0,0, 0,.1,.3,.55, .8,1,1,.9, .7,.5,.4,.6, .8,.55,.25,.05] },
+  { id:'fridge', name:'Refrigerator', icon:'🧊', sub:'Demo device · kitchen', base:45, standby:30,
+    tip:'Keep door seals clean and avoid leaving the door open.',
+    profile:[1,1,1,1,1,1,1,1, 1.1,1.1,1.1,1.1, 1.2,1.2,1.2,1.2, 1.1,1.1,1.1,1.1, 1,1,1,1] },
+  { id:'geyser', name:'Water Heater', icon:'🚿', sub:'Demo device · bathroom', base:1000, standby:1,
+    tip:'Lower the thermostat and heat water only when you need it.',
+    profile:[0,0,0,0,0,.25,.5,.4, .1,0,0,0, 0,0,0,0, 0,0,.1,.25, .2,.1,0,0] },
+  { id:'washer', name:'Washing Machine', icon:'🧺', sub:'Demo device · laundry', base:250, standby:1,
+    tip:'Run full loads on an eco or cold cycle.',
+    profile:[0,0,0,0,0,0,0,.05, .4,.6,.5,.1, 0,0,0,0, .1,.3,.15,0, 0,0,0,0] },
+  { id:'lights', name:'Lights & Fans', icon:'💡', sub:'Demo devices · whole home', base:190, standby:15,
+    tip:'Switch to LED bulbs and turn fans off in empty rooms.',
+    profile:[.3,.2,.2,.2, .25,.35,.45,.4, .3,.3,.35,.4, .5,.55,.55,.5, .5,.6,.85,1, 1,.95,.7,.45] }
+];
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const fmtKwh = n => n.toFixed(2);
+const fmtPkr = n => '₨ ' + Math.round(n).toLocaleString('en-US');
+const fmtW = n => Math.round(n).toLocaleString('en-US') + ' W';
+const fmtPct = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n)) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtClock(min) {
+  min = ((min % 1440) + 1440) % 1440;
+  const h = Math.floor(min / 60), m = Math.floor(min % 60);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return h12 + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+function fmtDur(min) {
+  min = Math.max(1, Math.round(min));
+  if (min < 60) return min + ' min';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h + ' h' + (m ? ' ' + m + ' min' : '');
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('wattwise.' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('wattwise.' + k, String(v)); } catch (e) { /* storage unavailable */ } }
+};
+/* DOM writers that skip identical updates (no flicker, no needless reflow) */
+function setText(el, txt, flash) {
+  if (!el || el._t === txt) return false;
+  const first = el._t === undefined;
+  el._t = txt; el.textContent = txt;
+  if (flash && !first) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  return true;
+}
+function setHTML(el, html) {
+  if (!el || el._h === html) return false;
+  el._h = html; el.innerHTML = html; return true;
+}
+function setClass(el, cls) { if (el && el._c !== cls) { el._c = cls; el.className = cls; } }
+
+/* ---------- Profiles ---------- */
+function profAt(def, min) {
+  const h = Math.floor(min / 60) % 24, f = (min % 60) / 60;
+  const a = def.profile[h], b = def.profile[(h + 1) % 24];
+  return a + (b - a) * f;
+}
+function expectedW(def, min) { return Math.max(def.standby, def.base * profAt(def, min)); }
+function totalExpectedW(min) { return DEFS.reduce((s, d) => s + expectedW(d, min), 0); }
+function integrateExpected(def, from, to) {   // kWh
+  let k = 0;
+  for (let m = from; m < to - 1e-9; m += 5) {
+    const step = Math.min(5, to - m);
+    k += expectedW(def, m + step / 2) * step / 60 / 1000;
+  }
+  return k;
+}
+const EXP_DAILY = DEFS.map(d => integrateExpected(d, 0, 1440));
+const EXP_HOURLY = Array.from({ length: 24 }, (_, h) =>
+  DEFS.reduce((s, d) => s + integrateExpected(d, h * 60, h * 60 + 60), 0));
+
+/* ---------- State ---------- */
+const S = {
+  simMin: START_MIN, day: 1, speed: 120, paused: false,
+  budgetKwh: 8, sens: 'balanced',
+  usedKwh: 0, hourly: new Array(24).fill(0),
+  apps: DEFS.map((def, i) => ({
+    def, idx: i, w: 0, exp: 0, noise: 0, spike: null, kwh: 0, proj: 0,
+    hist: [], expHist: [], hi: 0, lo: 0, alert: null, ratioEMA: 1, status: 'normal', trend: 0, ratio: 1
+  })),
+  totalHist: [], totalExpHist: [],
+  budgetFlags: { 75: false, 90: false, 100: false },
+  exceededAt: null, forecastOver: false,
+  f: null, trend: { dir: 'flat', pct: 0 },
+  alerts: [], nextId: 1, feedDirty: true, ticks: 0, lastReal: null, timer: null
+};
+const abs = () => (S.day - 1) * 1440 + S.simMin;
+
+/* ---------- Toasts ---------- */
+const ICONS = { critical: '🚨', warning: '⚠️', info: 'ℹ️', ok: '✅' };
+function toast(sev, title, msg) {
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (sev === 'ok' ? 'info' : sev);
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<span aria-hidden="true">' + ICONS[sev] + '</span><div><h5>' + esc(title) + '</h5><p>' + esc(msg) + '</p></div><button type="button" aria-label="Dismiss">×</button>';
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+  el.querySelector('button').addEventListener('click', close);
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(close, 7000);
+}
+
+/* ---------- Alert feed ---------- */
+function addFeed(item, withToast) {
+  item.id = S.nextId++;
+  item.absMin = abs();
+  item.simTime = fmtClock(S.simMin);
+  item.day = S.day;
+  S.alerts.unshift(item);
+  if (S.alerts.length > 40) S.alerts.length = 40;
+  S.feedDirty = true;
+  if (withToast !== false) toast(item.sev, item.title, item.msg);
+  return item;
+}
+
+/* ---------- Simulation ---------- */
+function readAll(allowSpikes) {
+  S.apps.forEach(a => {
+    const d = a.def;
+    a.exp = expectedW(d, S.simMin);
+    a.noise = a.noise * 0.6 + rand(-0.045, 0.045);
+    if (a.spike) {
+      a.spike.age++; a.spike.left--;
+      if (a.spike.left <= 0) a.spike = null;
+    } else if (allowSpikes && a.exp > d.base * 0.15 && Math.random() < SPIKE_CHANCE) {
+      startSpike(a, rand(1.5, 2.1), Math.round(rand(6, 12)));
+    }
+    let w = a.exp * (1 + a.noise);
+    if (a.spike) {
+      const env = Math.min(1, (a.spike.age + 1) / 2, a.spike.left / 2 + 0.25);
+      w += (a.spike.mult - 1) * Math.max(a.exp, 0.35 * d.base) * clamp(env, 0, 1);
+    }
+    a.w = Math.max(d.standby * 0.8, w);
+    a.ratio = a.w / a.exp;
+    a.ratioEMA = a.ratioEMA * 0.8 + a.ratio * 0.2;
+    push(a.hist, a.w); push(a.expHist, a.exp);
+  });
+  const tw = S.apps.reduce((s, a) => s + a.w, 0);
+  push(S.totalHist, tw); push(S.totalExpHist, totalExpectedW(S.simMin));
+}
+function push(arr, v) { arr.push(v); if (arr.length > HISTORY_LEN) arr.shift(); }
+function startSpike(a, mult, left) { a.spike = { mult, left, age: 0 }; }
+
+function advance(dtH) {
+  let rem = dtH;
+  while (rem > 1e-9) {
+    const toMidnight = (1440 - S.simMin) / 60;
+    const step = Math.min(rem, toMidnight, 5 / 60);
+    const hour = Math.min(23, Math.floor(S.simMin / 60));
+    let k = 0;
+    S.apps.forEach(a => { const e = a.w * step / 1000; a.kwh += e; k += e; });
+    S.usedKwh += k; S.hourly[hour] += k;
+    S.simMin += step * 60; rem -= step;
+    if (S.simMin >= 1440 - 1e-6) newDay();
+  }
+}
+function newDay() {
+  S.day++; S.simMin = 0;
+  S.usedKwh = 0; S.hourly.fill(0);
+  S.apps.forEach(a => { a.kwh = 0; });
+  S.budgetFlags = { 75: false, 90: false, 100: false };
+  S.exceededAt = null; S.forecastOver = false;
+  addFeed({ kind: 'info', sev: 'info', title: 'New simulated day', msg: 'Day ' + S.day + ' started. Budget usage was reset to zero.' }, false);
+}
+function seedDay() {
+  S.usedKwh = 0; S.hourly.fill(0);
+  S.apps.forEach(a => { a.kwh = 0; });
+  for (let m = 0; m < START_MIN; m += 5) {
+    S.apps.forEach(a => {
+      const e = expectedW(a.def, m + 2.5) * (1 + rand(-0.05, 0.05)) * 5 / 60 / 1000;
+      a.kwh += e; S.usedKwh += e; S.hourly[Math.floor(m / 60)] += e;
+    });
+  }
+}
+function prefill() {
+  S.apps.forEach(a => {
+    a.hist = []; a.expHist = []; a.noise = 0; a.spike = null; a.ratioEMA = 1; a.hi = a.lo = 0; a.alert = null;
+    for (let i = 0; i < HISTORY_LEN - 1; i++) {
+      const e = expectedW(a.def, S.simMin);
+      a.hist.push(e * (1 + rand(-0.04, 0.04))); a.expHist.push(e);
+    }
+  });
+  S.totalHist = []; S.totalExpHist = [];
+  for (let i = 0; i < HISTORY_LEN - 1; i++) {
+    const e = totalExpectedW(S.simMin);
+    S.totalHist.push(e * (1 + rand(-0.03, 0.03))); S.totalExpHist.push(e);
+  }
+}
+
+/* ---------- Analysis (runs on every refresh) ---------- */
+function applianceMsg(a) {
+  const r = a.w / a.exp;
+  if (a.exp < a.def.base * 0.05) {
+    return a.def.name + ' is drawing ' + fmtW(a.w) + ' while it is normally idle (about ' + fmtW(a.exp) + ').';
+  }
+  return a.def.name + ' is drawing ' + fmtW(a.w) + ', ' + Math.round((r - 1) * 100) + '% above its typical ' + fmtW(a.exp) + ' for this time of day.';
+}
+function evalAppliance(a) {
+  const th = SENS[S.sens];
+  const r = a.w / a.exp;
+  const clearAt = 1 + (th.warn - 1) * 0.6;
+  if (r >= th.warn) { a.hi++; } else { a.hi = 0; }
+  if (r < clearAt) { a.lo++; } else { a.lo = 0; }
+
+  if (!a.alert && a.hi >= 2) {
+    const sev = r >= th.crit ? 'critical' : 'warning';
+    const item = addFeed({
+      kind: 'appliance', appId: a.def.id, sev, active: true,
+      title: (sev === 'critical' ? 'Very high consumption: ' : 'High consumption: ') + a.def.name,
+      msg: applianceMsg(a), peak: r, startAbs: abs()
+    });
+    a.alert = item;
+  } else if (a.alert) {
+    const it = a.alert;
+    it.peak = Math.max(it.peak, r);
+    if (it.sev === 'warning' && r >= th.crit && a.hi >= 2) {
+      it.sev = 'critical'; it.title = 'Very high consumption: ' + a.def.name; it.msg = applianceMsg(a);
+      S.feedDirty = true;
+      toast('critical', it.title, it.msg);
+    }
+    if (a.lo >= 3) {
+      it.active = false; it.sev = 'ok'; it.endAbs = abs();
+      it.title = 'Back to normal: ' + a.def.name;
+      it.msg = 'Settled after about ' + fmtDur(it.endAbs - it.startAbs) + ' (simulated time). Peak was ' + fmtPct((it.peak - 1) * 100) + ' above typical.';
+      S.feedDirty = true;
+      toast('ok', it.title, 'Consumption returned to its typical range.');
+      a.alert = null;
+    }
+  }
+  a.status = a.alert ? a.alert.sev === 'critical' ? 'critical' : 'warning'
+           : (a.w < Math.max(8, a.def.standby * 2.5) ? 'idle' : r >= th.warn ? 'warning' : 'normal');
+  // per-appliance trend (latest 4 vs previous 4)
+  const h = a.hist, n = h.length;
+  if (n >= 8) {
+    const avg = (x, y) => h.slice(x, y).reduce((s, v) => s + v, 0) / (y - x);
+    const prev = avg(n - 8, n - 4), cur = avg(n - 4, n);
+    a.trend = prev > 1 ? (cur - prev) / prev : 0;
+  }
+}
+
+function forecast() {
+  const budget = S.budgetKwh;
+  let remTotal = 0, cum = S.usedKwh, cross = null;
+  const per = S.apps.map(a => ({ rem: 0, adj: clamp(a.ratioEMA, 0.5, 2.5) }));
+  for (let m = S.simMin; m < 1440 - 1e-6; m += 5) {
+    const step = Math.min(5, 1440 - m), mid = m + step / 2;
+    let k = 0;
+    S.apps.forEach((a, i) => {
+      const kk = expectedW(a.def, mid) * per[i].adj * step / 60 / 1000;
+      per[i].rem += kk; k += kk;
+    });
+    if (cross === null && cum < budget && cum + k >= budget) cross = m + step * ((budget - cum) / k);
+    cum += k; remTotal += k;
+  }
+  S.apps.forEach((a, i) => { a.proj = a.kwh + per[i].rem; });
+  return { projected: S.usedKwh + remTotal, remTotal, cross };
+}
+
+function budgetChecks(f, silent) {
+  const pct = S.usedKwh / S.budgetKwh * 100;
+  const used = fmtKwh(S.usedKwh), bud = fmtKwh(S.budgetKwh);
+  if (S.usedKwh >= S.budgetKwh && !S.exceededAt) S.exceededAt = { day: S.day, min: S.simMin };
+  [[75, 'info', 'warning'], [90, 'warning', 'warning'], [100, 'critical', 'critical']].forEach(([t, , sev]) => {
+    if (pct >= t && !S.budgetFlags[t]) {
+      S.budgetFlags[t] = true;
+      if (!silent) {
+        addFeed({
+          kind: 'budget', sev: t === 100 ? 'critical' : 'warning',
+          title: t === 100 ? 'Daily budget exceeded' : t + '% of daily budget used',
+          msg: t === 100
+            ? 'Used ' + used + ' kWh (' + fmtPkr(S.usedKwh * TARIFF) + ') against a budget of ' + bud + ' kWh.'
+            : 'Used ' + used + ' of ' + bud + ' kWh (' + fmtPkr(S.usedKwh * TARIFF) + ' of ' + fmtPkr(S.budgetKwh * TARIFF) + ').'
+        });
+      }
+    }
+  });
+  // forecast state with hysteresis (±2%)
+  const over = f.projected > S.budgetKwh * (S.forecastOver ? 0.98 : 1.02);
+  if (over !== S.forecastOver) {
+    S.forecastOver = over;
+    if (!silent && !S.exceededAt) {
+      if (over) {
+        addFeed({
+          kind: 'forecast', sev: 'warning', title: 'On pace to exceed today\'s budget',
+          msg: 'Projected finish ' + fmtKwh(f.projected) + ' kWh (' + fmtPkr(f.projected * TARIFF) + ')' +
+               (f.cross !== null ? ', crossing the budget around ' + fmtClock(f.cross) + '.' : '.')
+        });
+      } else {
+        addFeed({ kind: 'forecast', sev: 'ok', title: 'Back on track', msg: 'Projected finish is now ' + fmtKwh(f.projected) + ' kWh, within the ' + bud + ' kWh budget.' });
+      }
+    }
+  }
+}
+
+function analyse(silent) {
+  S.apps.forEach(evalAppliance);
+  S.f = forecast();
+  budgetChecks(S.f, silent);
+
+  // total trend
+  const h = S.totalHist, n = h.length;
+  if (n >= TREND_WIN * 2) {
+    const avg = (x, y) => h.slice(x, y).reduce((s, v) => s + v, 0) / (y - x);
+    const prev = avg(n - 2 * TREND_WIN, n - TREND_WIN), cur = avg(n - TREND_WIN, n);
+    const pct = prev > 1 ? (cur - prev) / prev : 0;
+    S.trend = { pct, cur, dir: pct > TREND_BAND ? 'up' : pct < -TREND_BAND ? 'down' : 'flat' };
+  }
+}
+
+/* ---------- Rendering ---------- */
+function sparkSVG(vals, base, cls, area) {
+  const W = 100, H = 32;
+  const all = vals.concat(base || []);
+  let mn = Math.min(...all), mx = Math.max(...all);
+  if (mx - mn < 1) { mx = mn + 1; }
+  const pad = (mx - mn) * 0.12; mn -= pad; mx += pad;
+  const pts = arr => arr.map((v, i) => (i / Math.max(1, arr.length - 1) * W).toFixed(2) + ',' + (H - 2 - (v - mn) / (mx - mn) * (H - 4)).toFixed(2)).join(' ');
+  let s = '<svg class="spark ' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+  if (area) {
+    s += '<defs><linearGradient id="g' + cls + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>';
+    s += '<polygon class="area" fill="url(#g' + cls + ')" style="color:' + (cls === 'warn' ? '#ffb84d' : cls === 'crit' ? '#ff5d7a' : cls === 'flat' ? '#5aa9ff' : '#39ff88') + '" points="0,' + H + ' ' + pts(vals) + ' ' + W + ',' + H + '"/>';
+  }
+  if (base && base.length) s += '<polyline class="base" points="' + pts(base) + '"/>';
+  s += '<polyline class="line" points="' + pts(vals) + '"/></svg>';
+  return s;
+}
+const TR = { up: '▲', down: '▼', flat: '▬' };
+const SEV_PILL = { normal: ['Normal', ''], warning: ['Elevated', 'warn'], critical: ['High', 'crit'], idle: ['Idle', 'idle'] };
+
+/* Build static pieces once */
+const appRefs = [];
+function buildAppliances() {
+  const grid = $('#applianceGrid');
+  grid.innerHTML = '';
+  S.apps.forEach(a => {
+    const d = a.def;
+    const el = document.createElement('article');
+    el.className = 'card app';
+    el.innerHTML =
+      '<div class="app-top"><span class="app-ico" aria-hidden="true">' + d.icon + '</span>' +
+      '<div><h3>' + esc(d.name) + '</h3><p class="app-sub">' + esc(d.sub) + '</p></div><span class="pill st">Normal</span></div>' +
+      '<div class="app-w"><b class="w">0 W</b><span class="delta">+0%</span><span class="tr" title="Short-term trend">▬</span></div>' +
+      '<p class="app-base">Typical for now: <b class="bw">0 W</b> <span class="fine">(simulated baseline)</span></p>' +
+      '<div class="app-spark" role="img" aria-label="Recent simulated power for ' + esc(d.name) + '"></div>' +
+      '<div class="app-foot"><span class="today">Today: <b>0.00 kWh</b> · ₨ 0</span>' +
+      '<button type="button" class="btn mini spike" aria-label="Simulate a consumption spike for ' + esc(d.name) + ' (demo)">⚡ Spike</button></div>';
+    grid.appendChild(el);
+    el.querySelector('.spike').addEventListener('click', () => manualSpike(a));
+    appRefs.push({
+      el, st: el.querySelector('.st'), w: el.querySelector('.w'), delta: el.querySelector('.delta'),
+      tr: el.querySelector('.tr'), bw: el.querySelector('.bw'), spark: el.querySelector('.app-spark'), today: el.querySelector('.today')
+    });
+  });
+}
+function buildChart() {
+  const plot = $('#plot'), x = $('#xAxis');
+  let cols = '', xl = '';
+  for (let h = 0; h < 24; h++) {
+    cols += '<div class="col" data-h="' + h + '"><div class="ghost"></div><div class="act"></div></div>';
+    const hr12 = h % 12 === 0 ? 12 : h % 12;
+    xl += '<span>' + hr12 + (h < 12 ? 'a' : 'p') + '</span>';
+  }
+  plot.innerHTML = cols; x.innerHTML = xl;
+  S.cols = Array.from(plot.children);
+}
+
+function renderClock() {
+  setText($('#simClock'), fmtClock(S.simMin));
+  setText($('#simDay'), String(S.day));
+  const now = new Date();
+  setText($('#lastReading'),
+    'Last reading ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    ' · refreshes every ' + (REFRESH_MS / 1000) + ' s · reading #' + S.ticks + ' · all values simulated');
+  const sys = $('#sysStatus');
+  setClass(sys, 'status' + (S.paused ? ' paused' : ''));
+  setText($('#sysStatusText'), S.paused ? 'Paused' : 'System running');
+}
+
+function budgetState() {
+  const pct = S.usedKwh / S.budgetKwh * 100;
+  if (S.usedKwh >= S.budgetKwh) return { key: 'over', label: 'Over budget', pill: 'crit', bar: 'crit' };
+  if (S.forecastOver) return { key: 'likely', label: 'Likely to exceed', pill: 'warn', bar: pct >= 75 ? 'warn' : '' };
+  if (pct >= 75) return { key: 'watch', label: 'Watch usage', pill: 'warn', bar: 'warn' };
+  return { key: 'ok', label: 'On track', pill: '', bar: '' };
+}
+
+function renderStats() {
+  const f = S.f;
+  const kwh = f.projected, cost = Math.round(kwh * TARIFF);
+  const k = $('#stKwh');
+  if (k._t !== fmtKwh(kwh)) { k._t = fmtKwh(kwh); k.innerHTML = fmtKwh(kwh) + '<small>kWh</small>'; k.classList.remove('flash'); void k.offsetWidth; k.classList.add('flash'); }
+  setText($('#stSoFar'), fmtKwh(S.usedKwh) + ' kWh');
+  setText($('#stCost'), fmtPkr(cost), true);
+  setText($('#stMonth'), fmtPkr(cost * DAYS_IN_MONTH), true);
+  setText($('#stApps'), String(S.apps.length));
+}
+
+function renderBudget() {
+  const f = S.f, st = budgetState();
+  const pct = S.usedKwh / S.budgetKwh * 100;
+  const pctShow = Math.round(pct);
+  setText($('#budgetPct'), String(pctShow));
+  setText($('#usedKwh'), fmtKwh(S.usedKwh) + ' kWh');
+  setText($('#usedPkr'), fmtPkr(S.usedKwh * TARIFF));
+  const pill = $('#budgetState');
+  setClass(pill, 'pill ' + st.pill);
+  setText(pill, st.label);
+
+  // progress bar
+  const bar = $('#bar');
+  setClass(bar, 'bar ' + st.bar);
+  $('#barFill').style.width = clamp(pct, 0, 100) + '%';
+  bar.setAttribute('aria-valuenow', String(clamp(pctShow, 0, 100)));
+  bar.setAttribute('aria-valuetext', pctShow + '% of daily budget used');
+  const projPct = f.projected / S.budgetKwh * 100;
+  const proj = $('#barProj');
+  proj.style.left = clamp(projPct, 3, 97) + '%';
+  setClass(proj, 'bar-proj' + (projPct > 100 ? ' over' : '') + (projPct > 72 ? ' right' : ''));
+  setText($('#barProjLbl'), 'Projected ' + Math.round(projPct) + '%');
+
+  // metrics
+  const remaining = S.budgetKwh - S.usedKwh;
+  setText($('#mBudgetV').firstChild, fmtKwh(S.budgetKwh) + ' kWh');
+  setText($('#mBudgetS'), fmtPkr(S.budgetKwh * TARIFF));
+  setText($('#mRemainT'), remaining >= 0 ? 'Remaining' : 'Over by');
+  setText($('#mRemainV').firstChild, fmtKwh(Math.abs(remaining)) + ' kWh');
+  setText($('#mRemainS'), fmtPkr(Math.abs(remaining) * TARIFF));
+  setClass($('#mRemain'), 'metric ' + (remaining < 0 ? 'bad' : pct >= 75 ? 'mid' : 'good'));
+  setText($('#mProjV').firstChild, fmtKwh(f.projected) + ' kWh');
+  setText($('#mProjS'), fmtPkr(f.projected * TARIFF));
+  const diff = f.projected - S.budgetKwh;
+  setText($('#mDiffT'), diff > 0 ? 'Projected excess' : 'Projected saving');
+  setText($('#mDiffV').firstChild, (diff > 0 ? '+' : '−') + fmtKwh(Math.abs(diff)) + ' kWh');
+  setText($('#mDiffS'), (diff > 0 ? '+' : '−') + fmtPkr(Math.abs(diff) * TARIFF).replace('₨ ', '₨ '));
+  setClass($('#mProj'), 'metric');
+  setClass($('#mDiff'), 'metric ' + (diff > 0 ? 'bad' : 'good'));
+
+  // forecast text
+  const box = $('#forecastBox');
+  let cls = 'forecast', html;
+  const projTxt = '<b>' + fmtKwh(f.projected) + ' kWh</b> (<b>' + fmtPkr(f.projected * TARIFF) + '</b>)';
+  if (S.usedKwh >= S.budgetKwh) {
+    cls += ' crit';
+    const at = S.exceededAt && S.exceededAt.day === S.day ? ' at <b>' + fmtClock(S.exceededAt.min) + '</b>' : '';
+    html = 'Budget exceeded' + at + ' (simulated time). At the current pace the day ends around ' + projTxt + ', which is <b>' +
+      fmtKwh(f.projected - S.budgetKwh) + ' kWh</b> (' + fmtPkr((f.projected - S.budgetKwh) * TARIFF) + ') over budget.';
+  } else if (S.forecastOver || diff > 0) {
+    cls += ' warn';
+    const cut = f.remTotal > 0 ? clamp(1 - (S.budgetKwh - S.usedKwh) / f.remTotal, 0, 1) * 100 : 0;
+    html = 'At the current simulated pace you are likely to <b>exceed your budget' + (f.cross !== null ? ' around ' + fmtClock(f.cross) : '') +
+      '</b> and finish near ' + projTxt + ', about <b>' + fmtKwh(diff) + ' kWh</b> (' + fmtPkr(diff * TARIFF) + ') over. ' +
+      'Cutting the rest of the day\'s usage by roughly <b>' + Math.ceil(cut) + '%</b> would keep you within budget.';
+  } else {
+    html = 'You are on track. At the current simulated pace the day ends near ' + projTxt + ', about <b>' +
+      fmtKwh(Math.abs(diff)) + ' kWh</b> (' + fmtPkr(Math.abs(diff) * TARIFF) + ') under budget.';
+  }
+  setClass(box, cls);
+  setHTML($('#forecastText'), html);
+}
+
+function activeList() {
+  const list = [];
+  S.apps.forEach(a => {
+    if (a.alert) {
+      list.push({
+        sev: a.alert.sev, title: a.def.icon + ' ' + a.def.name + ': ' + (a.alert.sev === 'critical' ? 'very high' : 'unusually high'),
+        msg: applianceMsg(a),
+        meta: 'Since ' + fmtClock(a.alert.startAbs % 1440) + ' (simulated) · peak ' + fmtPct((a.alert.peak - 1) * 100) + ' vs typical'
+      });
+    }
+  });
+  const f = S.f;
+  if (S.usedKwh >= S.budgetKwh) {
+    list.push({ sev: 'critical', title: '💰 Daily budget exceeded', msg: 'Used ' + fmtKwh(S.usedKwh) + ' of ' + fmtKwh(S.budgetKwh) + ' kWh (' + fmtPkr(S.usedKwh * TARIFF) + ' of ' + fmtPkr(S.budgetKwh * TARIFF) + ').', meta: '' });
+  } else if (S.forecastOver) {
+    list.push({ sev: 'warning', title: '📈 On pace to exceed budget', msg: 'Projected ' + fmtKwh(f.projected) + ' kWh vs ' + fmtKwh(S.budgetKwh) + ' kWh budget' + (f.cross !== null ? ' (crossing around ' + fmtClock(f.cross) + ').' : '.'), meta: '' });
+  }
+  return list;
+}
+function alertItemHTML(x) {
+  return '<div class="alert-item ' + x.sev + '"><span class="ico" aria-hidden="true">' + ICONS[x.sev] + '</span><div><h5>' + esc(x.title) + '</h5><p>' + esc(x.msg) + '</p>' +
+    (x.meta ? '<div class="meta">' + esc(x.meta) + '</div>' : '') + '</div></div>';
+}
+function renderAlerts() {
+  const act = activeList();
+  const n = act.length;
+  const pill = $('#alertCountPill');
+  setText(pill, n + ' active');
+  setClass(pill, 'pill ' + (n === 0 ? '' : act.some(x => x.sev === 'critical') ? 'crit' : 'warn'));
+  const bell = $('#bell');
+  setClass(bell, 'bell' + (n ? ' has' : ''));
+  bell.setAttribute('aria-label', n + ' active alert' + (n === 1 ? '' : 's'));
+  setText($('#bellCount'), String(n));
+  setHTML($('#activeAlerts'), n
+    ? act.map(x => alertItemHTML({ sev: x.sev, title: x.title, msg: x.msg, meta: x.meta })).join('')
+    : '<div class="empty-ok">✔ No active alerts. All simulated appliances are within their typical range and the budget is on track.</div>');
+
+  if (S.feedDirty) {
+    S.feedDirty = false;
+    $('#feed').innerHTML = S.alerts.map(x =>
+      '<li class="alert-item ' + x.sev + (x.kind === 'appliance' && !x.active ? ' resolved' : '') + '"><span class="ico" aria-hidden="true">' + ICONS[x.sev] + '</span><div><h5>' + esc(x.title) +
+      (x.kind === 'appliance' && x.active ? ' <span class="pill ' + (x.sev === 'critical' ? 'crit' : 'warn') + '">Active</span>' : '') + '</h5><p>' + esc(x.msg) +
+      '</p><div class="meta">Simulated ' + esc(x.simTime) + ' · Day ' + x.day + '</div></div></li>').join('');
+  }
+}
+
+function renderTrend() {
+  const t = S.trend, h = S.totalHist;
+  const pill = $('#trendPill');
+  const label = t.dir === 'up' ? '▲ Rising' : t.dir === 'down' ? '▼ Falling' : '▬ Steady';
+  setText(pill, label);
+  setClass(pill, 'pill ' + (t.dir === 'up' ? 'warn' : t.dir === 'down' ? '' : 'info'));
+  const arrow = $('#trendArrow');
+  setText(arrow, TR[t.dir]);
+  setClass(arrow, 'trend-arrow ' + (t.dir === 'up' ? 'up' : t.dir === 'flat' ? 'flat' : ''));
+  setText($('#trendPct'), fmtPct((t.pct || 0) * 100));
+  setText($('#trendTxt'), t.dir === 'up' ? 'Usage is climbing vs the previous ' + TREND_WIN + ' readings' : t.dir === 'down' ? 'Usage is dropping vs the previous ' + TREND_WIN + ' readings' : 'Usage is steady vs the previous ' + TREND_WIN + ' readings');
+  const now = h[h.length - 1] || 0;
+  const last = h.slice(-TREND_WIN);
+  setText($('#trNow'), fmtW(now));
+  setText($('#trAvg'), fmtW(last.reduce((s, v) => s + v, 0) / (last.length || 1)));
+  setText($('#trPeak'), fmtW(Math.max(...h)));
+  setHTML($('#trendSpark'), sparkSVG(h, S.totalExpHist, t.dir === 'up' ? 'warn' : t.dir === 'flat' ? 'flat' : '', true));
+}
+
+function renderAppliances() {
+  S.apps.forEach((a, i) => {
+    const r = appRefs[i];
+    const [lbl, pc] = SEV_PILL[a.status];
+    setClass(r.el, 'card app' + (a.status === 'warning' || a.status === 'critical' ? ' ' + a.status : ''));
+    setText(r.st, lbl); setClass(r.st, 'pill st ' + pc);
+    setText(r.w, fmtW(a.w));
+    const dpct = (a.w / a.exp - 1) * 100;
+    setText(r.delta, a.exp < a.def.base * 0.05 && a.w > a.exp * 3 ? 'unexpected use' : fmtPct(dpct) + ' vs typical');
+    setClass(r.delta, 'delta ' + (a.status === 'critical' ? 'crit' : a.status === 'warning' ? 'warn' : ''));
+    const td = a.trend > TREND_BAND ? 'up' : a.trend < -TREND_BAND ? 'down' : 'flat';
+    setText(r.tr, TR[td] + ' ' + fmtPct(a.trend * 100));
+    setClass(r.tr, 'tr ' + (td === 'flat' ? '' : td));
+    setText(r.bw, fmtW(a.exp));
+    setHTML(r.spark, sparkSVG(a.hist, a.expHist, a.status === 'critical' ? 'crit' : a.status === 'warning' ? 'warn' : '', false));
+    setHTML(r.today, 'Today: <b>' + fmtKwh(a.kwh) + ' kWh</b> · ' + fmtPkr(a.kwh * TARIFF));
+  });
+  // insight line
+  const top = S.apps.reduce((m, a) => a.w > m.w ? a : m, S.apps[0]);
+  const total = S.apps.reduce((s, a) => s + a.w, 0);
+  const worst = S.apps.filter(a => a.alert).sort((x, y) => y.w / y.exp - x.w / x.exp)[0];
+  setText($('#insightText'), worst
+    ? '⚠ ' + worst.def.name + ' is running ' + Math.round((worst.w / worst.exp - 1) * 100) + '% above its typical draw right now.'
+    : top.def.name + ' is the largest load right now (' + Math.round(top.w / total * 100) + '% of ' + fmtW(total) + ' total). Nothing unusual detected.');
+}
+
+function recommendations() {
+  const out = [];
+  const f = S.f;
+  S.apps.filter(a => a.alert).sort((x, y) => y.w / y.exp - x.w / x.exp).forEach(a => {
+    const extraW = Math.max(0, a.w - a.exp);
+    out.push({
+      sev: a.alert.sev, ico: a.def.icon, title: 'Check the ' + a.def.name,
+      text: 'It is running about ' + Math.round((a.w / a.exp - 1) * 100) + '% above its usual draw. ' + a.def.tip +
+            ' While it stays high, the extra load costs roughly ' + fmtPkr(extraW / 1000 * TARIFF) + ' per hour.'
+    });
+  });
+  if (S.usedKwh >= S.budgetKwh) {
+    out.push({ sev: 'critical', ico: '💰', title: 'Budget already used up', text: 'Defer non-essential loads such as laundry or water heating to tomorrow to limit extra cost. Each additional kWh adds ' + fmtPkr(TARIFF) + '.' });
+  } else if (S.forecastOver) {
+    const cut = f.remTotal > 0 ? Math.ceil(clamp(1 - (S.budgetKwh - S.usedKwh) / f.remTotal, 0, 1) * 100) : 0;
+    out.push({ sev: 'warning', ico: '📈', title: 'Trim the rest of the day by about ' + cut + '%', text: 'Postponing flexible loads (washing machine, water heating) and easing cooling would keep today within ' + fmtKwh(S.budgetKwh) + ' kWh.' });
+  }
+  const hr = Math.floor(S.simMin / 60);
+  if (hr >= 17 && hr < 22) out.push({ sev: 'info', ico: '🌆', title: 'Evening is a busy window', text: 'Lights, fans and cooking loads peak now. Switching off unused rooms trims the evening curve.' });
+  const top = S.apps.reduce((m, a) => a.proj > m.proj ? a : m, S.apps[0]);
+  if (!out.some(x => x.title.includes(top.def.name))) out.push({ sev: 'info', ico: top.def.icon, title: 'Biggest saver: ' + top.def.name, text: top.def.tip });
+  out.push({ sev: 'info', ico: '🔌', title: 'Cut standby draw', text: 'Unplug chargers and switch off idle electronics at the wall.' });
+  return out.slice(0, 5);
+}
+
+function renderAdvisor() {
+  const total = S.apps.reduce((s, a) => s + a.w, 0);
+  const top = S.apps.reduce((m, a) => a.w > m.w ? a : m, S.apps[0]);
+  setText($('#topName'), top.def.icon + ' ' + top.def.name);
+  setText($('#topMeta'), fmtW(top.w) + ' now · ' + Math.round(top.w / total * 100) + '% of current draw · ' + fmtKwh(top.kwh) + ' kWh today');
+
+  setHTML($('#recs'), recommendations().map(r =>
+    '<li class="rec ' + r.sev + '"><span class="ico" aria-hidden="true">' + r.ico + '</span><div><h4>' + esc(r.title) + '</h4><p>' + esc(r.text) + '</p></div></li>').join(''));
+
+  const rows = S.apps.slice().sort((a, b) => b.proj - a.proj);
+  const sum = rows.reduce((s, a) => s + a.proj, 0) || 1;
+  const maxP = rows[0].proj || 1;
+  setHTML($('#costList'), rows.map(a =>
+    '<div class="cost-row"><span class="nm">' + a.def.icon + ' ' + esc(a.def.name) + ' <span class="fine">· ' + Math.round(a.proj / sum * 100) + '%</span></span>' +
+    '<div class="cost-track"><i style="width:' + (a.proj / maxP * 100).toFixed(1) + '%"></i></div>' +
+    '<b>' + fmtPkr(a.proj * TARIFF * DAYS_IN_MONTH) + '<span class="fine"> /mo</span></b></div>').join(''));
+
+  // savings: abnormal excess + 8% of the two largest loads (illustrative)
+  const excess = S.apps.reduce((s, a, i) => s + Math.max(0, a.proj - EXP_DAILY[i]), 0);
+  const tip = rows.slice(0, 2).reduce((s, a) => s + a.proj * 0.08, 0);
+  const monthly = (excess + tip) * TARIFF * DAYS_IN_MONTH;
+  setText($('#saveVal'), fmtPkr(monthly) + ' / month', true);
+  setText($('#saveNote'), 'Illustrative estimate based on simulated usage, not guaranteed.');
+}
+
+function renderChart() {
+  const f = S.f;
+  const curH = Math.floor(S.simMin / 60);
+  let mx = 0.2;
+  for (let h = 0; h < 24; h++) mx = Math.max(mx, EXP_HOURLY[h], S.hourly[h]);
+  mx *= 1.12;
+  S.cols.forEach((c, h) => {
+    const g = c.firstChild, a = c.lastChild;
+    g.style.height = (EXP_HOURLY[h] / mx * 100).toFixed(1) + '%';
+    const act = h <= curH ? S.hourly[h] : 0;
+    a.style.height = (act / mx * 100).toFixed(1) + '%';
+    const high = h < curH && S.hourly[h] > EXP_HOURLY[h] * 1.12;
+    setClass(c, 'col' + (h === curH ? ' now' : '') + (high ? ' high' : ''));
+    c.title = fmtClock(h * 60) + '–' + fmtClock(h * 60 + 60) + ' · simulated ' + fmtKwh(S.hourly[h]) + ' kWh · typical ' + fmtKwh(EXP_HOURLY[h]) + ' kWh';
+  });
+  const ya = $('#yAxis').children;
+  setText(ya[0], mx.toFixed(1)); setText(ya[1], (mx / 2).toFixed(1)); setText(ya[2], '0');
+  const t = $('#usageTotal');
+  if (t._t !== fmtKwh(f.projected)) { t._t = fmtKwh(f.projected); t.innerHTML = fmtKwh(f.projected) + '<small>kWh</small>'; }
+  setText($('#usageSoFar'), 'kWh per hour · used so far ' + fmtKwh(S.usedKwh) + ' kWh');
+}
+
+function render() {
+  renderClock();
+  renderStats();
+  renderBudget();
+  renderAlerts();
+  renderTrend();
+  renderAppliances();
+  renderAdvisor();
+  renderChart();
+}
+
+/* ---------- Controls ---------- */
+function manualSpike(a) {
+  startSpike(a, 1.9, 9);
+  toast('info', 'Demo spike started', 'Simulating unusually high draw on ' + a.def.name + '. Watch the alerts react.');
+  if (!S.paused) { tickNow(); } else { readAll(false); analyse(); render(); }
+}
+function setBudget(kwh) {
+  S.budgetKwh = clamp(kwh, 0.5, 200);
+  store.set('budget', S.budgetKwh);
+  const pct = S.usedKwh / S.budgetKwh * 100;
+  S.budgetFlags = { 75: pct >= 75, 90: pct >= 90, 100: pct >= 100 };
+  S.exceededAt = S.usedKwh >= S.budgetKwh ? (S.exceededAt || { day: S.day, min: S.simMin }) : null;
+  S.f = forecast();
+  S.forecastOver = S.f.projected > S.budgetKwh * 1.02;
+  analyseQuiet();
+  syncChips();
+  render();
+}
+function analyseQuiet() { S.f = forecast(); budgetChecks(S.f, true); }
+function syncChips() {
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', Math.abs(parseFloat(c.dataset.kwh) - S.budgetKwh) < 0.001));
+}
+function restartDay() {
+  S.simMin = START_MIN; S.day = 1;
+  S.budgetFlags = { 75: false, 90: false, 100: false }; S.exceededAt = null; S.forecastOver = false;
+  seedDay(); prefill();
+  S.alerts = []; S.feedDirty = true;
+  readAll(false); S.f = forecast();
+  const pct = S.usedKwh / S.budgetKwh * 100;
+  S.budgetFlags = { 75: pct >= 75, 90: pct >= 90, 100: pct >= 100 };
+  S.forecastOver = false;
+  analyse(false); render();
+  toast('info', 'Simulated day restarted', 'Back to 8:00 AM on Day 1 with fresh simulated readings.');
+}
+
+/* ---------- Loop ---------- */
+function restartMeter() {
+  const m = $('#refreshFill');
+  m.classList.remove('run'); void m.offsetWidth;
+  if (!S.paused) m.classList.add('run');
+}
+function tick() {
+  if (S.paused) return;
+  S.ticks++;
+  readAll(true);
+  advance((REFRESH_MS / 1000) * S.speed / 3600);
+  analyse(false);
+  render();
+  restartMeter();
+}
+function tickNow() { clearInterval(S.timer); tick(); S.timer = setInterval(tick, REFRESH_MS); }
+
+/* ---------- Init ---------- */
+function init() {
+  document.documentElement.style.setProperty('--refresh', (REFRESH_MS / 1000) + 's');
+
+  // restore settings
+  const b = parseFloat(store.get('budget', '8'));
+  if (isFinite(b) && b >= 0.5 && b <= 200) S.budgetKwh = b;
+  const sens = store.get('sens', 'balanced');
+  if (SENS[sens]) S.sens = sens;
+  const sp = parseInt(store.get('speed', '120'), 10);
+  if ([1, 60, 120, 300].includes(sp)) S.speed = sp;
+  $('#sensSel').value = S.sens;
+  $('#speedSel').value = String(S.speed);
+  $('#budKwh').value = +S.budgetKwh.toFixed(2);
+  $('#budPkr').value = Math.round(S.budgetKwh * TARIFF);
+
+  buildAppliances();
+  buildChart();
+  seedDay();
+  prefill();
+  readAll(false);
+  S.f = forecast();
+  const pct = S.usedKwh / S.budgetKwh * 100;
+  S.budgetFlags = { 75: pct >= 75, 90: pct >= 90, 100: pct >= 100 };
+  S.ticks = 0;
+  analyse(false);          // announces the first forecast if it is already over budget
+  syncChips();
+  render();
+  restartMeter();
+  S.timer = setInterval(tick, REFRESH_MS);
+
+  // controls
+  $('#pauseBtn').addEventListener('click', () => {
+    S.paused = !S.paused;
+    $('#pauseBtn').textContent = S.paused ? '▶ Resume' : '⏸ Pause';
+    restartMeter(); renderClock();
+  });
+  $('#restartBtn').addEventListener('click', restartDay);
+  $('#speedSel').addEventListener('change', e => { S.speed = parseInt(e.target.value, 10); store.set('speed', S.speed); });
+  $('#sensSel').addEventListener('change', e => {
+    S.sens = e.target.value; store.set('sens', S.sens);
+    S.apps.forEach(a => { a.hi = a.lo = 0; });
+    toast('info', 'Sensitivity updated', 'Alerts now trigger at ' + Math.round((SENS[S.sens].warn - 1) * 100) + '% above typical.');
+  });
+  $('#spikeBtn').addEventListener('click', () => {
+    const cands = S.apps.filter(a => !a.alert && !a.spike && a.exp > a.def.base * 0.15);
+    const pool = cands.length ? cands : S.apps.filter(a => !a.spike);
+    if (pool.length) manualSpike(pool[Math.floor(Math.random() * pool.length)]);
+  });
+  $('#clearBtn').addEventListener('click', () => {
+    S.alerts = S.alerts.filter(x => x.kind === 'appliance' && x.active);
+    S.feedDirty = true; renderAlerts();
+  });
+  const kIn = $('#budKwh'), pIn = $('#budPkr');
+  kIn.addEventListener('input', () => {
+    const v = parseFloat(kIn.value);
+    if (isFinite(v) && v >= 0.5) { pIn.value = Math.round(v * TARIFF); setBudget(v); }
+  });
+  pIn.addEventListener('input', () => {
+    const v = parseFloat(pIn.value);
+    if (isFinite(v) && v / TARIFF >= 0.5) { const k = v / TARIFF; kIn.value = +k.toFixed(2); setBudget(k); }
+  });
+  [kIn, pIn].forEach(i => i.addEventListener('change', () => {
+    kIn.value = +S.budgetKwh.toFixed(2); pIn.value = Math.round(S.budgetKwh * TARIFF);
+  }));
+  document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    const v = parseFloat(c.dataset.kwh);
+    kIn.value = v; pIn.value = Math.round(v * TARIFF); setBudget(v);
+  }));
+}
+
+init();
+})();
+</script>
+</body>
+</html>
