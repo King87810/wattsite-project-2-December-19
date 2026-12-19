@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>WattWise — AI Energy Manager</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--text:#edf4ff;--muted:#91a2ba;--green:#55e0a0;--blue:#6aa9ff;--line:#26364c;--orange:#ffbf69}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#18304b 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:22px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:800;letter-spacing:-.5px}.logo{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,#55e0a0,#4a9cff);display:grid;place-items:center;color:#071421;font-size:22px}.status{font-size:12px;color:var(--green);background:#12372e;border:1px solid #205c49;padding:6px 10px;border-radius:20px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}.eyebrow{color:var(--green);font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}.hero h1{font-size:clamp(27px,5vw,42px);line-height:1.1;letter-spacing:-1.4px;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:560px}.demo{font-size:12px;color:var(--orange);border:1px solid #6b4c27;background:#332817;padding:8px 11px;border-radius:10px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:20px 0}.card{background:linear-gradient(145deg,var(--panel),#101a29);border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0}.metric-label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}.metric{font-size:clamp(23px,4vw,31px);font-weight:800;letter-spacing:-1px;margin:8px 0 2px}.sub{font-size:12px;color:var(--muted)}.green{color:var(--green)}.blue{color:var(--blue)}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:27px 0 12px;gap:12px}.section-head h2{font-size:18px;margin:0}.section-head span{font-size:12px;color:var(--muted)}
+.main{display:grid;grid-template-columns:1.35fr .85fr;gap:14px}.appliances{display:grid;gap:9px}.appliance{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;background:#142135;border:1px solid var(--line);padding:12px;border-radius:13px}.ico{height:40px;width:40px;display:grid;place-items:center;background:#20334b;border-radius:12px;font-size:20px}.name{font-weight:700}.detail{font-size:12px;color:var(--muted)}.reading{text-align:right}.reading b{display:block;font-size:15px}.reading small{color:var(--muted);font-size:11px}
+.bar{height:6px;background:#26374b;border-radius:10px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#55e0a0,#6aa9ff);border-radius:10px}
+.insight{background:linear-gradient(145deg,#15352f,#142538);border-color:#285347}.insight h3{font-size:16px;margin:0 0 8px}.insight p{font-size:13px;color:#c2d5d1;margin:0 0 13px}.pill{display:inline-block;font-size:11px;padding:4px 8px;border-radius:20px;background:#1d4a3e;color:#8cf0c2;margin-bottom:12px}
+.chart{height:145px;display:flex;align-items:end;gap:8px;padding:12px 4px 0}.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:6px}.col i{width:100%;max-width:35px;background:linear-gradient(180deg,#6aa9ff,#55e0a0);border-radius:7px 7px 2px 2px;min-height:5px}.col small{font-size:10px;color:var(--muted)}
+.footer{margin-top:22px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;color:var(--muted);font-size:12px}.footer strong{color:var(--text)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.demo{white-space:normal}.wrap{padding:17px 13px 35px}}
+@media(max-width:360px){.grid{gap:8px}.card{padding:12px}.appliance{grid-template-columns:36px 1fr auto;gap:8px}.ico{width:36px;height:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">ϟ</div>WattWise</div>
+    <div class="status">● System running</div>
+  </header>
+  <section class="hero">
+    <div><div class="eyebrow">Your energy, understood</div><h1>Smarter energy.<br><span class="green">Lower bills.</span></h1><p>One place to understand appliance usage, estimate electricity costs and discover ways to save.</p></div>
+    <div class="demo">DEMO MODE · Sample readings update automatically</div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><div class="metric-label">⚡ Electricity used today</div><div class="metric" id="today">8.42 kWh</div><div class="sub">Estimated live total</div></div>
+    <div class="card"><div class="metric-label">₨ Estimated cost today</div><div class="metric" id="cost">₨ 547</div><div class="sub">At ₨65 per kWh</div></div>
+    <div class="card"><div class="metric-label">◷ Monthly projection</div><div class="metric" id="month">₨ 16,410</div><div class="sub">Based on today's usage</div></div>
+    <div class="card"><div class="metric-label">⌂ Connected appliances</div><div class="metric">5 <span class="green" style="font-size:14px">●</span></div><div class="sub">Demo devices online</div></div>
+  </section>
+
+  <div class="section-head"><h2>Appliance monitoring</h2><span>Auto-refreshing sample data</span></div>
+  <section class="main">
+    <div class="card">
+      <div class="appliances" id="appliances"></div>
+    </div>
+    <div class="card insight">
+      <div class="pill">✦ AI ENERGY ADVISOR · DEMO</div>
+      <h3 id="insightTitle">Your biggest energy user</h3>
+      <p id="insightText">Your air conditioner is currently using the most power. Review its runtime and temperature settings to explore potential savings.</p>
+      <div class="bar"><i id="insightBar" style="width:76%"></i></div>
+      <div class="sub" style="margin-top:12px;color:#a9c7bd">Recommendations update as the sample readings change.</div>
+    </div>
+  </section>
+
+  <div class="section-head"><h2>Usage overview</h2><span>Illustrative daily pattern</span></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;gap:10px"><div><div class="metric" style="font-size:23px" id="chartTotal">8.42 kWh</div><div class="sub">Today's estimated consumption</div></div><div class="sub">Last 7 days</div></div>
+    <div class="chart" id="chart"></div>
+  </div>
+  <div class="footer"><strong>Important:</strong> This first build uses simulated readings so the website works without hardware. Real automatic monitoring requires compatible smart plugs, a smart meter or appliance integrations. Electricity pricing is a demo estimate and should be replaced with the user's applicable tariff before real billing. AI recommendations are currently a local demo, not a connected AI service.</div>
+</div>
+<script>
+const tariff = 65; // Demo estimate in PKR per kWh
+const devices = [
+ {name:"Air conditioner",icon:"❄️",base:1.45,unit:"Cooling"},
+ {name:"Refrigerator",icon:"🧊",base:.18,unit:"Kitchen"},
+ {name:"Washing machine",icon:"🫧",base:.62,unit:"Laundry"},
+ {name:"Television",icon:"📺",base:.12,unit:"Living room"},
+ {name:"Lighting",icon:"💡",base:.09,unit:"Whole home"}
+];
+let total=8.42;
+const fmt=n=>n.toLocaleString("en-PK",{maximumFractionDigits:2});
+function render(){
+ const values=devices.map(d=>Math.max(.03,d.base*(.88+Math.random()*.24)));
+ const sum=values.reduce((a,b)=>a+b,0);
+ total=Math.max(1,total+(Math.random()-.42)*.16);
+ const daily=total, cost=daily*tariff, monthly=cost*30;
+ document.getElementById("today").textContent=fmt(daily)+" kWh";
+ document.getElementById("cost").textContent="₨ "+Math.round(cost).toLocaleString("en-PK");
+ document.getElementById("month").textContent="₨ "+Math.round(monthly).toLocaleString("en-PK");
+ document.getElementById("chartTotal").textContent=fmt(daily)+" kWh";
+ const max=Math.max(...values);
+ document.getElementById("appliances").innerHTML=devices.map((d,i)=>`
+ <div class="appliance"><div class="ico">${d.icon}</div><div><div class="name">${d.name}</div><div class="detail">${d.unit} · estimated usage</div><div class="bar"><i style="width:${Math.max(8,values[i]/max*100)}%"></i></div></div><div class="reading"><b>${values[i].toFixed(2)} kW</b><small>₨${(values[i]*tariff).toFixed(1)}/h approx.</small></div></div>`).join("");
+ const biggest=values.indexOf(max), d=devices[biggest];
+ document.getElementById("insightTitle").textContent=d.name+" is using the most power";
+ document.getElementById("insightText").textContent=`Among the sample devices, ${d.name.toLowerCase()} currently has the highest estimated power draw (${max.toFixed(2)} kW). Check its operating schedule and settings to see whether usage can be reduced.`;
+ document.getElementById("insightBar").style.width=(max/2*100)+"%";
+ const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+ document.getElementById("chart").innerHTML=days.map((day,i)=>{let v=35+Math.random()*60;return `<div class="col"><i style="height:${v}%"></i><small>${day}</small></div>`}).join("");
+}
+render();setInterval(render,5000);
+</script>
+</body>
+</html>
