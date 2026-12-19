@@ -1,0 +1,16 @@
+
+{
+  "name": "wattwise-gemini-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "latest",
+    "cors": "latest",
+    "express": "latest",
+    "express-rate-limit": "latest"
+  }
+}
