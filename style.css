@@ -1,0 +1,186 @@
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f7f8;
+  color: #16313a;
+}
+
+.navbar {
+  background: #102d38;
+  color: white;
+  padding: 20px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.navbar span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9fc4c7;
+}
+
+.container {
+  width: 90%;
+  max-width: 850px;
+  margin: 35px auto;
+}
+
+.hero {
+  background: #153b48;
+  color: white;
+  padding: 40px 28px;
+  border-radius: 16px;
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  color: #68d8ae;
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin-bottom: 15px;
+}
+
+.hero h1 {
+  font-size: clamp(30px, 6vw, 48px);
+  line-height: 1.2;
+  margin-bottom: 15px;
+}
+
+.hero h1 span {
+  color: #68d8ae;
+}
+
+.hero p:last-child {
+  color: #c2d7db;
+  line-height: 1.6;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.stat, .calculator {
+  background: white;
+  border-radius: 14px;
+  padding: 23px;
+  box-shadow: 0 4px 15px #102d3810;
+}
+
+.stat p {
+  font-size: 11px;
+  color: #71858b;
+  margin-bottom: 12px;
+}
+
+.stat h2 {
+  color: #168b6b;
+  font-size: 25px;
+}
+
+.calculator h2 {
+  margin-bottom: 8px;
+}
+
+.muted {
+  color: #829297;
+  font-size: 13px;
+  margin-bottom: 22px;
+}
+
+.field {
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d9e3e5;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.appliance {
+  background: #f5f9f9;
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.appliance h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.appliance-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+button {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.primary {
+  background: #138967;
+  color: white;
+}
+
+.secondary {
+  background: #e5f4ee;
+  color: #137354;
+}
+
+.results {
+  background: #edf7f2;
+  border-radius: 10px;
+  padding: 17px;
+  margin-top: 18px;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+footer {
+  text-align: center;
+  color: #849398;
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 30px 0;
+}
+
+@media (max-width: 500px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .navbar span {
+    font-size: 8px;
+  }
+
+  .hero {
+    padding: 30px 20px;
+  }
+}
