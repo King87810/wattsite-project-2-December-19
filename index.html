@@ -344,7 +344,7 @@ const p=P(),c=calc(p);
 if(!c.apps.length){toast('Add an appliance first so the advisor has data.');return}
 const hs=chat.filter(m=>!m.e).slice(-12).map(m=>({role:m.u?'user':'assistant',content:m.t})),ctx=ctxText(p,c);
 chat.push({u:1,t:q});pending=true;render('keep');
-const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
+const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);
 try{
 const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({message:q,history:hs,context:ctx,messages:[...hs,{role:'user',content:ctx+'\n\nQuestion: '+q}]})});
 let d=null;try{d=await r.json()}catch(e){}
