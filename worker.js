@@ -96,7 +96,7 @@ export default {
                 parts: [{ text: SYSTEM }]
               },
               contents,
-              generationConfig: {
+              generationConfig: {thinkingConfig: { thinkingLevel: "LOW" },
                 maxOutputTokens: 700
               }
             })
