@@ -7,17 +7,19 @@ import { GoogleGenAI } from "@google/genai";
 const app = express();
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 if (!API_KEY) {
-  console.error("Missing GEMINI_API_KEY environment variable.");
+  console.error("Missing GEMINI_API_KEY.");
   process.exit(1);
 }
 
 const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
-  .split(",").map(x => x.trim()).filter(Boolean);
+  .split(",")
+  .map(x => x.trim())
+  .filter(Boolean);
 
 app.use(cors({
   origin(origin, callback) {
@@ -31,9 +33,9 @@ app.use(cors({
 app.use(express.json({ limit: "30kb" }));
 
 app.use("/api/chat", rateLimit({
-  windowMs: 60 * 1000,
+  windowMs: 60000,
   limit: 20,
-  standardHeaders: "draft-8",
+  standardHeaders: true,
   legacyHeaders: false
 }));
 
@@ -49,7 +51,7 @@ app.post("/api/chat", async (req, res) => {
 
     if (!message || message.length > 1500) {
       return res.status(400).json({
-        error: "Please enter a message between 1 and 1,500 characters."
+        error: "Enter a message between 1 and 1,500 characters."
       });
     }
 
@@ -58,10 +60,14 @@ app.post("/api/chat", async (req, res) => {
       : [];
 
     const safeHistory = history
-      .filter(x => x && ["user", "assistant"].includes(x.role) && typeof x.text === "string")
+      .filter(x =>
+        x &&
+        ["user", "assistant"].includes(x.role) &&
+        typeof x.content === "string"
+      )
       .map(x => ({
         role: x.role === "assistant" ? "model" : "user",
-        parts: [{ text: x.text.slice(0, 2000) }]
+        parts: [{ text: x.content.slice(0, 2000) }]
       }));
 
     const dashboard = req.body?.dashboard &&
@@ -70,25 +76,27 @@ app.post("/api/chat", async (req, res) => {
       : "{}";
 
     const systemInstruction = `
-You are WattWise AI, a helpful assistant embedded in the WattWise
-household energy dashboard.
+You are WattWise AI, the intelligent household energy advisor.
 
-Answer clearly, practically, and concisely.
-Explain electricity use, kWh, watts, estimated costs, budgets,
-appliance efficiency, and energy-saving ideas.
+Help users understand electricity consumption, kWh, appliance
+efficiency, estimated bills, budgets and energy savings.
 
-Use PKR/rupees when discussing costs.
+Use PKR when discussing Pakistani electricity costs.
+
+Analyse the supplied dashboard information before answering.
+Give practical, specific recommendations using the user's data.
+Explain calculations and assumptions when useful.
 
 Never claim to control appliances, read a real meter, or access
-live household data. Dashboard values are simulated demo values,
-not real measurements. Make this clear when relevant.
+live household data. All dashboard figures are estimates based
+on user-entered information, not actual meter measurements.
 
-The displayed tariff is illustrative. Actual electricity bills
-can include taxes, slabs, fixed charges, and other adjustments.
+Real electricity bills may include slabs, taxes, fixed charges
+and adjustments not represented in the dashboard.
 
-Do not invent readings or bill details.
-Show assumptions and arithmetic for calculations.
-Never ask for or reveal API keys or secrets.
+Never invent readings or bill details.
+Never request or reveal API keys or secrets.
+Keep answers clear and useful.
     `.trim();
 
     const contents = [
@@ -96,10 +104,10 @@ Never ask for or reveal API keys or secrets.
       {
         role: "user",
         parts: [{
-          text: `Current WattWise dashboard snapshot (simulated demo data):
+          text: `WATTWISE DASHBOARD DATA:
 ${dashboard}
 
-User question:
+USER QUESTION:
 ${message}`
         }]
       }
@@ -110,7 +118,7 @@ ${message}`
       contents,
       config: {
         systemInstruction,
-        temperature: 0.6,
+        temperature: 0.5,
         maxOutputTokens: 700
       }
     });
@@ -119,23 +127,21 @@ ${message}`
 
     if (!reply) {
       return res.status(502).json({
-        error: "Gemini returned an empty response. Please try again."
+        error: "Gemini returned an empty response."
       });
     }
 
-    res.json({ reply });
+    return res.json({ reply });
 
   } catch (error) {
-    console.error("Gemini request failed:", error?.message || error);
+    console.error("Gemini error:", error?.message || error);
 
-    const status = Number(error?.status) || 502;
-
-    res.status(status >= 400 && status < 600 ? status : 502).json({
+    return res.status(502).json({
       error: "WattWise AI is temporarily unavailable. Please try again."
     });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`WattWise Gemini API listening on port ${PORT}`);
+  console.log(`WattWise API running on port ${PORT}`);
 });
