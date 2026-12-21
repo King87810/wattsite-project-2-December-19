@@ -13,12 +13,25 @@ Rules:
 - Reply in the user's language.
 - Output plain text only. No markdown symbols such as ** or #. For lists, put each item on its own line starting with "- ". Keep answers short unless the user asks for detail.
 `;
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const ALLOWED_ORIGINS = ["https://king87810.github.io"];
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const ALLOWED_ORIGINS = ["https://king87810.github.io"];
 
 const json = (data, status = 200) => new Response(
   JSON.stringify(data),
   {
     status,
     headers: {
+      ...CORS,
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store"
     }
@@ -65,13 +78,14 @@ export default {
       return json({ ok: true, service: "WattWise AI" });
     }
 
-    if (url.pathname === "/api/chat") {
+   if (request.method === "OPTIONS")
+  return new Response(null, { status: 204, headers: CORS });
       if (request.method !== "POST")
         return json({ error: "Method not allowed" }, 405);
 
       // Only accept chat requests coming from your own site.
       const origin = request.headers.get("Origin");
-      if (origin && new URL(origin).host !== url.host)
+     if (origin && new URL(origin).host !== url.host && !ALLOWED_ORIGINS.includes(origin))
         return json({ error: "Forbidden" }, 403);
 
       if (!env.GEMINI_API_KEY)
