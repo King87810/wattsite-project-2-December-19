@@ -19,13 +19,6 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 const ALLOWED_ORIGINS = ["https://king87810.github.io"];
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
-const ALLOWED_ORIGINS = ["https://king87810.github.io"];
-
 const json = (data, status = 200) => new Response(
   JSON.stringify(data),
   {
@@ -78,8 +71,9 @@ export default {
       return json({ ok: true, service: "WattWise AI" });
     }
 
-   if (request.method === "OPTIONS")
-  return new Response(null, { status: 204, headers: CORS });
+    if (url.pathname === "/api/chat") {
+      if (request.method === "OPTIONS")
+        return new Response(null, { status: 204, headers: CORS });
       if (request.method !== "POST")
         return json({ error: "Method not allowed" }, 405);
 
