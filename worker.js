@@ -46,11 +46,13 @@ async function askGemini(env, model, system, contents, useSearch) {
 
   if (useSearch) payload.tools = [{ google_search: {} }];
 
-  const response = await fetch(
+  try {
+    const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" +
       encodeURIComponent(model) + ":generateContent",
     {
       method: "POST",
+      signal: AbortSignal.timeout(25000),
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": env.GEMINI_API_KEY
@@ -59,8 +61,14 @@ async function askGemini(env, model, system, contents, useSearch) {
     }
   );
 
-  const result = await response.json().catch(() => ({}));
-  return { response, result };
+    const result = await response.json().catch(() => ({}));
+    return { response, result };
+  } catch (e) {
+    return {
+      response: { ok: false },
+      result: { error: { message: "Gemini did not respond in time. Try again." } }
+    };
+  }
 }
 
 export default {
@@ -132,10 +140,11 @@ export default {
         const today = new Date().toISOString().slice(0, 10);
         const system = SYSTEM_BASE + "\nToday's date: " + today + ".";
 
-        // First try with live Google Search; if that is not allowed on
-        // this key or plan, retry once as a normal chat.
-        let { response, result } = await askGemini(env, model, system, contents, true);
-        if (!response.ok)
+        // Use Google Search only for current-info questions; if that
+        // fails, retry once as a normal chat.
+        const needsSearch = /today|latest|current|news|price|tariff|rate|search|2026/i.test(message);
+        let { response, result } = await askGemini(env, model, system, contents, needsSearch);
+        if (!response.ok && needsSearch)
           ({ response, result } = await askGemini(env, model, system, contents, false));
 
         if (!response.ok) {
